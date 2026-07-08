@@ -16,7 +16,9 @@ for _p in (_DASHBOARD_DIR, _DASHBOARD_DIR.parent):
         sys.path.insert(0, str(_p))
 
 from components.charts import bar_chart, donut_chart, histogramme  # noqa: E402
-from components.ui import charger_customer_360, donnees_disponibles, selecteur_langue, signature_footer, t  # noqa: E402
+from components.ui import (  # noqa: E402
+    charger_customer_360, donnees_disponibles, selecteur_langue, signature_footer, t,
+)
 
 st.set_page_config(page_title="dataBank CI -- Engagement", page_icon="🏦", layout="wide")
 selecteur_langue()
@@ -57,7 +59,9 @@ with col_c:
         df.groupby("segment")["taux_acceptation_offres_pct"].mean().reset_index()
         .sort_values("taux_acceptation_offres_pct", ascending=False)
     )
-    fig = bar_chart(offres, "segment", "taux_acceptation_offres_pct", titre=t("engagement.chart_offers_acceptance"))
+    fig = bar_chart(
+        offres, "segment", "taux_acceptation_offres_pct", titre=t("engagement.chart_offers_acceptance"),
+    )
     st.plotly_chart(fig, use_container_width=True)
 with col_d:
     reclamations = df[df["nb_reclamations"] > 0]

@@ -17,7 +17,9 @@ for _p in (_DASHBOARD_DIR, _DASHBOARD_DIR.parent):
         sys.path.insert(0, str(_p))
 
 from components.charts import gauge_score  # noqa: E402
-from components.ui import charger_customer_360_scored, donnees_disponibles, selecteur_langue, signature_footer, t  # noqa: E402
+from components.ui import (  # noqa: E402
+    charger_customer_360_scored, donnees_disponibles, selecteur_langue, signature_footer, t,
+)
 
 st.set_page_config(page_title="dataBank CI -- Client 360", page_icon="🏦", layout="wide")
 selecteur_langue()

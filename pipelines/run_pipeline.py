@@ -33,7 +33,13 @@ from config import (
 from pipelines.run_ml_pipeline import run_ml_pipeline
 from src.ingest import ingest_xlsx
 from src.logger import log_event, setup_logger, tracer
-from src.validation import ErreurBloquante, valider_bronze, valider_customer_360, valider_dbt_run, valider_dbt_test
+from src.validation import (
+    ErreurBloquante,
+    valider_bronze,
+    valider_customer_360,
+    valider_dbt_run,
+    valider_dbt_test,
+)
 
 logger = setup_logger("run_pipeline", "pipeline")
 
@@ -180,7 +186,9 @@ def run_pipeline():
     except (FileNotFoundError, ValueError, ErreurBloquante) as exc:
         etat.echouer_etape("BRONZE", str(exc))
         etat.finaliser("FAILURE")
-        log_event(logger, "ERROR", "ORCHESTRATION", "BRONZE", "etape bloquante en echec", {"erreur": str(exc)})
+        log_event(
+            logger, "ERROR", "ORCHESTRATION", "BRONZE", "etape bloquante en echec", {"erreur": str(exc)},
+        )
         return EXIT_FAILURE
 
     # --- SILVER : dbt run staging + intermediate (bloquant) ---
@@ -192,7 +200,9 @@ def run_pipeline():
     except ErreurBloquante as exc:
         etat.echouer_etape("SILVER", str(exc))
         etat.finaliser("FAILURE")
-        log_event(logger, "ERROR", "ORCHESTRATION", "SILVER", "etape bloquante en echec", {"erreur": str(exc)})
+        log_event(
+            logger, "ERROR", "ORCHESTRATION", "SILVER", "etape bloquante en echec", {"erreur": str(exc)},
+        )
         return EXIT_FAILURE
 
     # --- GOLD : dbt run marts + dbt test + volumetrie customer_360 (bloquant) ---
@@ -223,7 +233,9 @@ def run_pipeline():
     except Exception as exc:
         etat.marquer_partiel("ML", str(exc))
         etat.finaliser("PARTIAL")
-        log_event(logger, "WARNING", "ORCHESTRATION", "ML", "ML echoue -- pipeline PARTIAL", {"erreur": str(exc)})
+        log_event(
+            logger, "WARNING", "ORCHESTRATION", "ML", "ML echoue -- pipeline PARTIAL", {"erreur": str(exc)},
+        )
         return EXIT_PARTIAL
 
 

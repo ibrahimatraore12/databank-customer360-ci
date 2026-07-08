@@ -77,7 +77,9 @@ def enregistrer_et_comparer(run_id, auc_nouveau):
             f"Champion conserve (AUC={auc_champion}) : nouveau modele "
             f"(AUC={auc_nouveau:.4f}) non promu (seuil={AUC_MIN_CHURN})"
         )
-        log_event(logger, "WARNING", "ML", "PROMOTION", message, {"version_rejetee": nouvelle_version.version})
+        log_event(
+            logger, "WARNING", "ML", "PROMOTION", message, {"version_rejetee": nouvelle_version.version},
+        )
         version_active = champion_version.version if champion_version else nouvelle_version.version
 
     return {"promu": doit_promouvoir, "version_active": version_active, "message": message}
@@ -89,7 +91,9 @@ def rollback(version, client=None):
     client.transition_model_version_stage(
         name=MODEL_REGISTRY_NAME, version=version, stage="Production", archive_existing_versions=True,
     )
-    log_event(logger, "WARNING", "ML", "ROLLBACK", f"rollback vers la version {version}", {"version": version})
+    log_event(
+        logger, "WARNING", "ML", "ROLLBACK", f"rollback vers la version {version}", {"version": version},
+    )
 
 
 def charger_champion():
