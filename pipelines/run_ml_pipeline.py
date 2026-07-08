@@ -12,14 +12,20 @@ Orchestration MLOps complete (politique de versioning, voir docs/mlops_decisions
   7. Appliquer le champion (nouveau ou ancien) aux 140 clients
   8. Ecrire les scores dans la table DuckDB ml_scores
 
+--skip-training : n'entraine rien, ne fait que reappliquer le champion actuel
+du Registry aux clients et reecrire ml_scores. Utilise apres un rollback
+manuel (mlflow models transition ... --stage Production).
+
 Code retour : 0 = SUCCESS, 2 = PARTIAL (echec ML, non bloquant pour le dashboard).
 """
 
+import argparse
 import sys
 
+import mlflow
 import pandas as pd
 
-from config import EXIT_PARTIAL, EXIT_SUCCESS, FEATURES_SNAPSHOT_PATH
+from config import EXIT_PARTIAL, EXIT_SUCCESS, FEATURES_SNAPSHOT_PATH, MLFLOW_TRACKING_URI
 from ml.churn_model import entrainer_churn
 from ml.drift import rapport_drift
 from ml.evaluate import (
@@ -36,8 +42,31 @@ logger = setup_logger("run_ml_pipeline", "ml")
 
 
 @tracer("ML", "PIPELINE", logger)
-def run_ml_pipeline(forcer_reentrainement=False):
+def run_ml_pipeline(skip_training=False):
     avertissements = []
+    X, y, customer_ids = construire_features()
+
+    if skip_training:
+        # Rollback : on ne retouche ni le training ni le Registry, on
+        # reapplique juste le champion actuel (deja repositionne
+        # manuellement en Production) aux clients.
+        champion_version, auc_champion = obtenir_champion_actuel()
+        champion = charger_champion()
+        df_scores = appliquer_champion(
+            champion, X, customer_ids,
+            champion_version.version if champion_version else None,
+        )
+        ecrire_scores(df_scores)
+        log_event(
+            logger, "INFO", "ML", "PIPELINE", "scores reappliques (skip-training)",
+            {"version_active": champion_version.version if champion_version else None, "n_scores": len(df_scores)},
+        )
+        return {
+            "auc_nouveau": auc_champion,
+            "decision": {"promu": False, "version_active": champion_version.version if champion_version else None},
+            "n_scores": len(df_scores),
+            "avertissements": avertissements,
+        }
 
     # 1. Champion actuel
     champion_version, auc_champion = obtenir_champion_actuel()
@@ -49,8 +78,7 @@ def run_ml_pipeline(forcer_reentrainement=False):
         },
     )
 
-    # 2. Features + detection de drift vs le snapshot precedent
-    X, y, customer_ids = construire_features()
+    # 2. Detection de drift vs le snapshot de features precedent
     if FEATURES_SNAPSHOT_PATH.exists():
         X_reference = pd.read_parquet(FEATURES_SNAPSHOT_PATH)
         drift = rapport_drift(X_reference, X)
@@ -58,14 +86,19 @@ def run_ml_pipeline(forcer_reentrainement=False):
             avertissements.append({
                 "type": "drift", "message": "Drift PSI detecte -- reentrainement force",
             })
-            forcer_reentrainement = True
     else:
+        drift = {"rapport": [], "drift_detecte": False}
         log_event(logger, "INFO", "ML", "DRIFT", "pas de snapshot anterieur, drift ignore", {})
 
     # 3. Entrainement (CV 5-fold stratifie)
     modele, auc_nouveau, run_id = entrainer_churn(X, y)
     FEATURES_SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
     X.to_parquet(FEATURES_SNAPSHOT_PATH, index=False)
+
+    # Attache le rapport de drift au run pour affichage dans le dashboard.
+    mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+    with mlflow.start_run(run_id=run_id):
+        mlflow.log_dict(drift, "drift_report.json")
 
     # 4-6. Comparaison et decision de promotion
     decision = enregistrer_et_comparer(run_id, auc_nouveau)
@@ -98,10 +131,19 @@ def run_ml_pipeline(forcer_reentrainement=False):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Pipeline MLOps churn -- dataBank CI")
+    parser.add_argument(
+        "--skip-training", action="store_true",
+        help="Reapplique le champion actuel sans reentrainer (post-rollback)",
+    )
+    args = parser.parse_args()
+
     try:
-        resultat = run_ml_pipeline()
+        resultat = run_ml_pipeline(skip_training=args.skip_training)
+        auc_affiche = resultat["auc_nouveau"]
+        auc_texte = f"{auc_affiche:.4f}" if auc_affiche is not None else "N/A"
         print(
-            f"ML OK -- AUC={resultat['auc_nouveau']:.4f} | "
+            f"ML OK -- AUC={auc_texte} | "
             f"version_active={resultat['decision']['version_active']} | "
             f"scores={resultat['n_scores']}"
         )

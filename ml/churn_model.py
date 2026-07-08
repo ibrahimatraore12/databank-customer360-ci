@@ -31,6 +31,7 @@ PARAMS_XGB = dict(
     min_child_weight=2,
     eval_metric="auc",
     random_state=42,
+    n_jobs=1,  # determinisme complet (le calcul multi-thread de 'hist' n'est pas reproductible bit-a-bit)
 )
 
 
