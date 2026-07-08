@@ -1,0 +1,96 @@
+name: CI/CD
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  ci:
+    name: Lint, tests, dbt parse, Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.9"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint (flake8)
+        run: flake8 .
+
+      - name: Unit tests (pytest)
+        run: pytest -q
+
+      - name: dbt deps + parse
+        working-directory: dbt_project
+        env:
+          DBT_PROFILES_DIR: .
+        run: |
+          cp profiles.yml.example profiles.yml
+          dbt deps
+          dbt parse
+
+      - name: Build Docker image
+        run: docker build -t databank-c360:ci .
+
+  deploy:
+    name: Deploy dashboard to Cloud Run
+    needs: ci
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check GCP secret is configured
+        id: gcp_configured
+        run: |
+          if [ -n "${{ secrets.GCP_SA_KEY }}" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GCP_SA_KEY secret not set -- skipping Cloud Run deployment. See docs/architecture.md for setup."
+          fi
+
+      - name: Authenticate to GCP
+        if: steps.gcp_configured.outputs.configured == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Cloud SDK
+        if: steps.gcp_configured.outputs.configured == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        if: steps.gcp_configured.outputs.configured == 'true'
+        run: gcloud auth configure-docker "${{ vars.GCP_REGION || 'europe-west9' }}-docker.pkg.dev" --quiet
+
+      - name: Build and push image
+        if: steps.gcp_configured.outputs.configured == 'true'
+        run: |
+          IMAGE="${{ vars.GCP_REGION || 'europe-west9' }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/databank-c360/dashboard:${{ github.sha }}"
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy to Cloud Run
+        if: steps.gcp_configured.outputs.configured == 'true'
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ vars.CLOUD_RUN_SERVICE_NAME || 'databank-customer360-ci' }}
+          region: ${{ vars.GCP_REGION || 'europe-west9' }}
+          image: ${{ env.IMAGE }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          flags: --allow-unauthenticated
