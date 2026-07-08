@@ -21,6 +21,7 @@ LOGS_DIR = BASE_DIR / "logs"
 PIPELINE_STATE_FILE = LOGS_DIR / "pipeline_state.json"
 DBT_PROJECT_DIR = BASE_DIR / "dbt_project"
 MLRUNS_DIR = BASE_DIR / "mlruns"
+FEATURES_SNAPSHOT_PATH = BASE_DIR / "data" / "ml_features_snapshot.parquet"
 
 # ------------------------------------------------------------------
 # Pipeline -- tables et volumes attendus (contrat de donnees)
