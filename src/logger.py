@@ -32,12 +32,14 @@ _FORMATTER = logging.Formatter(
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 
-# Registre des loggers deja configures : evite la duplication de handlers
-# lorsque setup_logger est appele plusieurs fois pour le meme (nom, flux).
+# Registre des loggers deja crees : evite les handlers dupliques
+# Registry of already-created loggers: avoids duplicate handlers
 _LOGGERS = {}
 
 
 def _make_file_handler(chemin, niveau):
+    # Cree un handler de fichier avec rotation (10 Mo x 5)
+    # Creates a rotating file handler (10 MB x 5)
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
     handler = RotatingFileHandler(
         chemin, maxBytes=MAX_BYTES, backupCount=BACKUP_COUNT, encoding="utf-8"
@@ -48,12 +50,8 @@ def _make_file_handler(chemin, niveau):
 
 
 def setup_logger(nom, flux):
-    """
-    Retourne un logger singleton nomme `nom`, ecrivant dans logs/{flux}_{date}.log
-    et repercutant tout ERROR/CRITICAL dans logs/errors_{date}.log.
-
-    flux : "pipeline" | "ml" | "api"
-    """
+    # Retourne un logger singleton pour ce flux (pipeline/ml/api)
+    # Returns a singleton logger for this stream (pipeline/ml/api)
     if flux not in FLUX_NIVEAUX:
         raise ValueError(f"flux inconnu : {flux!r} (attendu : {list(FLUX_NIVEAUX)})")
 
@@ -69,6 +67,8 @@ def setup_logger(nom, flux):
     logger.propagate = False
 
     if not logger.handlers:
+        # Flux dedie + miroir errors_*.log pour tout ERROR/CRITICAL
+        # Dedicated stream + errors_*.log mirror for every ERROR/CRITICAL
         logger.addHandler(_make_file_handler(LOGS_DIR / f"{flux}_{today}.log", niveau_flux))
 
         erreurs_handler = _make_file_handler(LOGS_DIR / f"errors_{today}.log", logging.ERROR)
@@ -79,12 +79,8 @@ def setup_logger(nom, flux):
 
 
 def log_event(logger, niveau, couche, etape, message, contexte=None):
-    """
-    Log structure : "[COUCHE][ETAPE] | MESSAGE | {contexte_json}"
-
-    niveau : "DEBUG" | "INFO" | "WARNING" | "ERROR" | "CRITICAL"
-    contexte : dict optionnel serialise en JSON compact
-    """
+    # Ecrit une ligne de log structuree avec contexte JSON optionnel
+    # Writes a structured log line with optional JSON context
     entete = f"[{couche.upper()}][{etape.upper()}]".ljust(24)
     contenu = f"{entete} | {message}"
     if contexte:
@@ -95,11 +91,8 @@ def log_event(logger, niveau, couche, etape, message, contexte=None):
 
 
 def tracer(couche, etape, logger):
-    """
-    Decorateur : log automatiquement le debut, la fin (avec duree) et les
-    erreurs eventuelles d'une fonction, sous la forme des logs structures.
-    """
-
+    # Decore une fonction : logue automatiquement debut, fin, duree et erreurs
+    # Decorates a function: automatically logs start, end, duration and errors
     def decorateur(fonction):
         @functools.wraps(fonction)
         def wrapper(*args, **kwargs):

@@ -41,30 +41,68 @@ from src.logger import log_event, setup_logger, tracer
 logger = setup_logger("run_ml_pipeline", "ml")
 
 
+def _reappliquer_champion_sans_entrainement(X, customer_ids):
+    # Rollback : ne touche ni au training ni au Registry, reapplique juste
+    # le champion actuel (deja repositionne manuellement en Production).
+    # Rollback: touches neither training nor the Registry, just reapplies
+    # the current champion (already manually put back into Production).
+    champion_version, auc_champion = obtenir_champion_actuel()
+    champion = charger_champion()
+    version_active = champion_version.version if champion_version else None
+
+    df_scores = appliquer_champion(champion, X, customer_ids, version_active)
+    ecrire_scores(df_scores)
+
+    log_event(
+        logger, "INFO", "ML", "PIPELINE", "scores reappliques (skip-training)",
+        {"version_active": version_active, "n_scores": len(df_scores)},
+    )
+    return {
+        "auc_nouveau": auc_champion,
+        "decision": {"promu": False, "version_active": version_active},
+        "n_scores": len(df_scores),
+        "avertissements": [],
+    }
+
+
+def _detecter_drift(X):
+    # Compare les features courantes au snapshot du run precedent (PSI)
+    # Compares the current features to the previous run's snapshot (PSI)
+    # Sans snapshot anterieur (premier run), le drift est simplement ignore.
+    # Without an earlier snapshot (first run), drift is simply skipped.
+    if not FEATURES_SNAPSHOT_PATH.exists():
+        log_event(logger, "INFO", "ML", "DRIFT", "pas de snapshot anterieur, drift ignore", {})
+        return {"rapport": [], "drift_detecte": False}
+
+    X_reference = pd.read_parquet(FEATURES_SNAPSHOT_PATH)
+    return rapport_drift(X_reference, X)
+
+
+def _sauvegarder_snapshot_features(X):
+    # Persiste les features du run courant, pour la detection de drift du run suivant
+    # Persists this run's features, for the next run's drift detection
+    FEATURES_SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    X.to_parquet(FEATURES_SNAPSHOT_PATH, index=False)
+
+
+def _attacher_rapport_drift(run_id, drift):
+    # Attache le rapport de drift au run MLflow, pour affichage dans le dashboard
+    # Attaches the drift report to the MLflow run, for display in the dashboard
+    mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+    with mlflow.start_run(run_id=run_id):
+        mlflow.log_dict(drift, "drift_report.json")
+
+
 @tracer("ML", "PIPELINE", logger)
 def run_ml_pipeline(skip_training=False):
-    avertissements = []
+    # Enchaine les 8 etapes de la politique MLOps (voir docstring du module)
+    # Chains the 8 steps of the MLOps policy (see module docstring)
     X, y, customer_ids = construire_features()
 
     if skip_training:
-        # Rollback : on ne retouche ni le training ni le Registry, on
-        # reapplique juste le champion actuel (deja repositionne
-        # manuellement en Production) aux clients.
-        champion_version, auc_champion = obtenir_champion_actuel()
-        champion = charger_champion()
-        version_active = champion_version.version if champion_version else None
-        df_scores = appliquer_champion(champion, X, customer_ids, version_active)
-        ecrire_scores(df_scores)
-        log_event(
-            logger, "INFO", "ML", "PIPELINE", "scores reappliques (skip-training)",
-            {"version_active": version_active, "n_scores": len(df_scores)},
-        )
-        return {
-            "auc_nouveau": auc_champion,
-            "decision": {"promu": False, "version_active": version_active},
-            "n_scores": len(df_scores),
-            "avertissements": avertissements,
-        }
+        return _reappliquer_champion_sans_entrainement(X, customer_ids)
+
+    avertissements = []
 
     # 1. Champion actuel
     champion_version, auc_champion = obtenir_champion_actuel()
@@ -76,27 +114,17 @@ def run_ml_pipeline(skip_training=False):
         },
     )
 
-    # 2. Detection de drift vs le snapshot de features precedent
-    if FEATURES_SNAPSHOT_PATH.exists():
-        X_reference = pd.read_parquet(FEATURES_SNAPSHOT_PATH)
-        drift = rapport_drift(X_reference, X)
-        if drift["drift_detecte"]:
-            avertissements.append({
-                "type": "drift", "message": "Drift PSI detecte -- reentrainement force",
-            })
-    else:
-        drift = {"rapport": [], "drift_detecte": False}
-        log_event(logger, "INFO", "ML", "DRIFT", "pas de snapshot anterieur, drift ignore", {})
+    # 2. Drift
+    drift = _detecter_drift(X)
+    if drift["drift_detecte"]:
+        avertissements.append({
+            "type": "drift", "message": "Drift PSI detecte -- reentrainement force",
+        })
 
     # 3. Entrainement (CV 5-fold stratifie)
     modele, auc_nouveau, run_id = entrainer_churn(X, y)
-    FEATURES_SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    X.to_parquet(FEATURES_SNAPSHOT_PATH, index=False)
-
-    # Attache le rapport de drift au run pour affichage dans le dashboard.
-    mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
-    with mlflow.start_run(run_id=run_id):
-        mlflow.log_dict(drift, "drift_report.json")
+    _sauvegarder_snapshot_features(X)
+    _attacher_rapport_drift(run_id, drift)
 
     # 4-6. Comparaison et decision de promotion
     decision = enregistrer_et_comparer(run_id, auc_nouveau)

@@ -4,6 +4,11 @@ Analytics Engineer : Ibrahima TRAORE
 
 Gestion de l'upload admin : valide un fichier xlsx candidat (feuilles
 attendues presentes) avant de remplacer le dataset actif dans data/raw/.
+
+Un fichier invalide leve une simple ValueError : pas de classe
+d'exception dediee, le message suffit.
+An invalid file raises a plain ValueError: no dedicated exception
+class, the message is enough.
 """
 
 import shutil
@@ -16,33 +21,29 @@ from src.logger import log_event, setup_logger
 logger = setup_logger("upload", "api")
 
 
-class FichierInvalide(Exception):
-    """Leve quand le fichier uploade ne respecte pas le contrat de donnees."""
-
-
 def valider_fichier_candidat(fichier):
-    """
-    Verifie que les 10 feuilles attendues sont presentes.
-    `fichier` : chemin (str/Path) ou objet file-like (ex: UploadedFile Streamlit).
-    """
+    # Verifie que les 10 feuilles attendues sont presentes dans le xlsx candidat
+    # Checks that the 10 expected sheets are present in the candidate xlsx
+    # `fichier` : chemin (str/Path) ou objet file-like (ex: UploadedFile Streamlit)
+    # `fichier`: path (str/Path) or file-like object (e.g. Streamlit UploadedFile)
     if hasattr(fichier, "seek"):
         fichier.seek(0)
     try:
         classeur = pd.ExcelFile(fichier)
     except Exception as exc:
-        raise FichierInvalide(f"Fichier illisible : {exc}") from exc
+        raise ValueError(f"Fichier illisible : {exc}") from exc
 
     manquantes = [t for t in TABLES_ATTENDUES if t not in classeur.sheet_names]
     if manquantes:
-        raise FichierInvalide(f"Feuilles manquantes : {manquantes}")
+        raise ValueError(f"Feuilles manquantes : {manquantes}")
     return True
 
 
 def remplacer_dataset(fichier):
-    """
-    Valide puis remplace data/raw/{XLSX_FILENAME} par le fichier candidat.
-    Retourne le chemin final. Leve FichierInvalide si le contrat n'est pas respecte.
-    """
+    # Valide puis remplace data/raw/{XLSX_FILENAME} par le fichier candidat
+    # Validates then replaces data/raw/{XLSX_FILENAME} with the candidate file
+    # Leve ValueError si le contrat n'est pas respecte, sinon retourne le chemin final
+    # Raises ValueError if the data contract isn't met, otherwise returns the final path
     valider_fichier_candidat(fichier)
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)

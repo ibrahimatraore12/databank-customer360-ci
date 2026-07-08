@@ -10,7 +10,6 @@ import pandas as pd
 import pytest
 
 from src.validation import (
-    ErreurBloquante,
     valider_bronze,
     valider_cles_critiques,
     valider_customer_360,
@@ -44,7 +43,7 @@ def test_valider_cles_critiques_ok():
 def test_valider_cles_critiques_customer_id_null():
     tables = _tables_valides()
     tables["Customers"].loc[0, "customer_id"] = None
-    with pytest.raises(ErreurBloquante, match="Customers.customer_id"):
+    with pytest.raises(ValueError, match="Customers.customer_id"):
         valider_cles_critiques(tables)
 
 
@@ -63,16 +62,16 @@ def test_valider_customer_360_ok():
 
 
 def test_valider_customer_360_ecart_bloquant():
-    with pytest.raises(ErreurBloquante):
+    with pytest.raises(ValueError):
         valider_customer_360(139)
 
 
 def test_valider_dbt_run_echec():
-    with pytest.raises(ErreurBloquante):
+    with pytest.raises(ValueError):
         valider_dbt_run(False, "boom")
 
 
 def test_valider_dbt_test_echecs():
-    with pytest.raises(ErreurBloquante):
+    with pytest.raises(ValueError):
         valider_dbt_test(2, "2 tests failed")
     valider_dbt_test(0)  # ne doit pas lever

@@ -21,7 +21,7 @@ for _p in (_DASHBOARD_DIR, _DASHBOARD_DIR.parent):
 
 from config import BASE_DIR, LOGS_DIR, RAW_DIR, XLSX_FILENAME  # noqa: E402
 from components.ui import charger_etat_pipeline, selecteur_langue, signature_footer, t  # noqa: E402
-from src.upload import FichierInvalide, remplacer_dataset, valider_fichier_candidat  # noqa: E402
+from src.upload import remplacer_dataset, valider_fichier_candidat  # noqa: E402
 
 st.set_page_config(page_title="dataBank CI -- Admin", page_icon="🏦", layout="wide")
 selecteur_langue()
@@ -74,7 +74,7 @@ if fichier is not None:
         if st.button(t("admin.upload_button")):
             destination = remplacer_dataset(fichier)
             st.success(f"{destination}")
-    except FichierInvalide as exc:
+    except ValueError as exc:
         st.error(str(exc))
 
 st.divider()

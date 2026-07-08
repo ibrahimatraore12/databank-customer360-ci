@@ -21,6 +21,8 @@ logger = setup_logger("churn_model", "ml")
 
 # max_depth faible + regularisation : dataset petit (140 obs, 5 positifs),
 # on privilegie la generalisation a la complexite du modele.
+# Low max_depth + regularization: small dataset (140 obs, 5 positives),
+# we favor generalization over model complexity.
 PARAMS_XGB = dict(
     n_estimators=150,
     max_depth=2,
@@ -37,11 +39,12 @@ PARAMS_XGB = dict(
 
 @tracer("ML", "TRAIN_CHURN", logger)
 def entrainer_churn(X=None, y=None, n_splits=5):
-    """
-    Entraine un XGBoost avec CV stratifiee 5-fold, logue dans MLflow
-    (params, AUC par fold, AUC moyenne, modele final, feature importance),
-    et retourne (modele_final, auc_moyenne, run_id).
-    """
+    # Entraine un XGBoost avec CV stratifiee 5-fold
+    # Trains an XGBoost model with stratified 5-fold CV
+    # Logue tout dans MLflow (params, AUC par fold, AUC moyenne, modele
+    # final, feature importance) et retourne (modele_final, auc_moyenne, run_id).
+    # Logs everything to MLflow (params, per-fold AUC, mean AUC, final
+    # model, feature importance) and returns (modele_final, auc_moyenne, run_id).
     if X is None or y is None:
         X, y, _ = construire_features()
 
@@ -58,6 +61,8 @@ def entrainer_churn(X=None, y=None, n_splits=5):
         mlflow.log_param("n_features", X.shape[1])
         mlflow.log_param("taux_churn", float(y.mean()))
 
+        # Une passe par fold : entraine sur 4/5, evalue l'AUC sur le 5e
+        # One pass per fold: trains on 4/5, evaluates AUC on the 5th
         for fold, (idx_train, idx_test) in enumerate(skf.split(X, y)):
             modele_fold = XGBClassifier(**PARAMS_XGB)
             modele_fold.fit(X.iloc[idx_train], y.iloc[idx_train])
@@ -75,7 +80,8 @@ def entrainer_churn(X=None, y=None, n_splits=5):
         mlflow.log_metric("auc_cv_mean", auc_moyenne)
         mlflow.log_metric("auc_cv_std", auc_std)
 
-        # Modele final entraine sur 100% des donnees, utilise pour le scoring.
+        # Modele final entraine sur 100% des donnees, utilise pour le scoring
+        # Final model trained on 100% of the data, used for scoring
         modele_final = XGBClassifier(**PARAMS_XGB)
         modele_final.fit(X, y)
         mlflow.xgboost.log_model(modele_final, artifact_path="model")

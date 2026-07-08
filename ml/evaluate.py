@@ -19,11 +19,14 @@ logger = setup_logger("evaluate", "ml")
 
 
 def _client():
+    # Cree un client MlflowClient pointe sur notre tracking URI local
+    # Creates an MlflowClient pointed at our local tracking URI
     return MlflowClient(tracking_uri=MLFLOW_TRACKING_URI)
 
 
 def obtenir_champion_actuel(client=None):
-    """Retourne (version_info, auc) du modele en stage Production, ou (None, None)."""
+    # Retourne (version_info, auc) du modele en stage Production, ou (None, None)
+    # Returns (version_info, auc) of the model in stage Production, or (None, None)
     client = client or _client()
     try:
         versions = client.get_latest_versions(MODEL_REGISTRY_NAME, stages=["Production"])
@@ -38,13 +41,12 @@ def obtenir_champion_actuel(client=None):
 
 
 def enregistrer_et_comparer(run_id, auc_nouveau):
-    """
-    Enregistre le modele du run dans le Model Registry et decide de la promotion :
-      - AUC nouveau > AUC champion ET >= AUC_MIN_CHURN -> promotion, ancien archive
-      - sinon -> champion conserve, nouvelle version archivee, decision loguee
-
-    Retourne {"promu": bool, "version_active": str, "message": str}.
-    """
+    # Enregistre le modele du run dans le Model Registry et decide de la promotion
+    # Registers the run's model in the Model Registry and decides on promotion
+    # AUC nouveau > AUC champion ET >= AUC_MIN_CHURN -> promotion, ancien archive
+    # sinon -> champion conserve, nouvelle version archivee, decision loguee
+    # new AUC > champion AUC AND >= AUC_MIN_CHURN -> promote, archive the old one
+    # otherwise -> keep champion, archive the new version, log the decision
     mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
     client = _client()
     model_uri = f"runs:/{run_id}/model"
@@ -86,7 +88,8 @@ def enregistrer_et_comparer(run_id, auc_nouveau):
 
 
 def rollback(version, client=None):
-    """Remet une version anterieure du modele en Production (rollback manuel)."""
+    # Remet une version anterieure du modele en Production (rollback manuel)
+    # Puts an earlier model version back into Production (manual rollback)
     client = client or _client()
     client.transition_model_version_stage(
         name=MODEL_REGISTRY_NAME, version=version, stage="Production", archive_existing_versions=True,
@@ -97,13 +100,15 @@ def rollback(version, client=None):
 
 
 def charger_champion():
-    """Charge le modele XGBoost natif actuellement en stage Production."""
+    # Charge le modele XGBoost natif actuellement en stage Production
+    # Loads the native XGBoost model currently in stage Production
     import mlflow.xgboost
     return mlflow.xgboost.load_model(f"models:/{MODEL_REGISTRY_NAME}/Production")
 
 
 def appliquer_champion(modele, X, customer_ids, version_modele):
-    """Score les clients avec le champion et retourne un DataFrame de scores."""
+    # Score les clients avec le champion et retourne un DataFrame de scores
+    # Scores the customers with the champion and returns a scores DataFrame
     scores = modele.predict_proba(X)[:, 1]
     return pd.DataFrame({
         "customer_id": customer_ids.values,
@@ -114,7 +119,8 @@ def appliquer_champion(modele, X, customer_ids, version_modele):
 
 
 def ecrire_scores(df_scores, chemin_duckdb=None):
-    """Ecrit/remplace la table ml_scores dans DuckDB (schema main_ml)."""
+    # Ecrit/remplace la table ml_scores dans DuckDB (schema main_ml)
+    # Writes/replaces the ml_scores table in DuckDB (main_ml schema)
     chemin_duckdb = chemin_duckdb or DUCKDB_PATH
     con = duckdb.connect(str(chemin_duckdb))
     try:

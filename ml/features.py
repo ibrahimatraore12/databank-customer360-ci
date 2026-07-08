@@ -18,8 +18,12 @@ TARGET_COLUMN = "churn_flag"
 
 # Colonnes exclues des features : identifiants, dates brutes, colonnes trop
 # granulaires pour 140 observations, et toute colonne qui definit le label
-# (recence_jours/derniere_txn_datetime sont la definition meme de churn_flag --
+# (recence_jours/derniere_txn_datetime sont la definition meme de churn_flag,
 # les inclure serait une fuite de donnees).
+# Columns excluded from the features: ids, raw dates, columns too granular
+# for 140 observations, and any column that defines the label
+# (recence_jours/derniere_txn_datetime literally define churn_flag,
+# including them would be a data leak).
 COLONNES_EXCLUES = {
     "customer_id", "full_name", "date_of_birth", "onboarding_date",
     "last_contact_date", "derniere_txn_datetime", "date_snapshot",
@@ -34,6 +38,8 @@ COLONNES_CATEGORIELLES = [
 
 
 def charger_customer_360(chemin_duckdb=None):
+    # Lit le mart Gold customer_360 depuis DuckDB
+    # Reads the Gold mart customer_360 from DuckDB
     chemin_duckdb = chemin_duckdb or DUCKDB_PATH
     con = duckdb.connect(str(chemin_duckdb), read_only=True)
     try:
@@ -44,12 +50,12 @@ def charger_customer_360(chemin_duckdb=None):
 
 @tracer("ML", "FEATURES", logger)
 def construire_features(df=None):
-    """
-    Construit la matrice de features ML a partir de customer_360.
-
-    Retourne (X, y, customer_ids) : X = DataFrame encodee (numerique + one-hot),
-    y = churn_flag (0/1), customer_ids = Series alignee sur X.
-    """
+    # Construit la matrice de features ML a partir de customer_360
+    # Builds the ML feature matrix from customer_360
+    # Retourne (X, y, customer_ids) : X encodee (numerique + one-hot),
+    # y = churn_flag (0/1), customer_ids alignes sur X.
+    # Returns (X, y, customer_ids): X encoded (numeric + one-hot),
+    # y = churn_flag (0/1), customer_ids aligned with X.
     df = df if df is not None else charger_customer_360()
 
     y = df[TARGET_COLUMN].astype(int)

@@ -16,10 +16,10 @@ logger = setup_logger("drift", "ml")
 
 
 def calculer_psi(distribution_reference, distribution_actuelle, n_bins=10):
-    """
-    PSI entre deux distributions numeriques.
-    PSI < 0.1 : stable | 0.1-0.2 : a surveiller | > 0.2 : drift significatif.
-    """
+    # Calcule le PSI entre deux distributions numeriques
+    # Computes the PSI between two numeric distributions
+    # PSI < 0.1 : stable | 0.1-0.2 : a surveiller | > 0.2 : drift significatif
+    # PSI < 0.1: stable | 0.1-0.2: watch | > 0.2: significant drift
     reference = pd.Series(distribution_reference).dropna().astype(float)
     actuelle = pd.Series(distribution_actuelle).dropna().astype(float)
 
@@ -41,10 +41,10 @@ def calculer_psi(distribution_reference, distribution_actuelle, n_bins=10):
 
 
 def rapport_drift(features_reference, features_actuelles, colonnes=None):
-    """
-    Calcule le PSI colonne par colonne (numeriques uniquement, communes aux
-    deux jeux de features) et retourne {"rapport": [...], "drift_detecte": bool}.
-    """
+    # Calcule le PSI colonne par colonne (numeriques, communes aux deux jeux)
+    # Computes the PSI column by column (numeric, common to both feature sets)
+    # Retourne {"rapport": [...], "drift_detecte": bool}
+    # Returns {"rapport": [...], "drift_detecte": bool}
     colonnes = colonnes or [
         c for c in features_actuelles.columns
         if c in features_reference.columns
