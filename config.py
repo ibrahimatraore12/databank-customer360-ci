@@ -6,13 +6,23 @@ Configuration centrale : chemins, seuils KPI et parametres MLOps.
 Toute constante utilisee par plus d'un module doit vivre ici.
 """
 
+import os
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+# ------------------------------------------------------------------
+# Application (surchargeable via .env, voir .env.example)
+# ------------------------------------------------------------------
+APP_LANG_DEFAULT = os.getenv("APP_LANG_DEFAULT", "fr")
+LOG_LEVEL = os.getenv("LOG_LEVEL", "DEBUG")
 
 # ------------------------------------------------------------------
 # Chemins
 # ------------------------------------------------------------------
-BASE_DIR = Path(__file__).resolve().parent
-
 XLSX_FILENAME = "starter_dataset.xlsx"
 RAW_DIR = BASE_DIR / "data" / "raw"
 BRONZE_DIR = BASE_DIR / "data" / "bronze"

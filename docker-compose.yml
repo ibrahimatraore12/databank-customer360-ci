@@ -1,0 +1,39 @@
+# dataBank CI -- Customer 360 Intelligence Platform
+# Analytics Engineer : Ibrahima TRAORE
+#
+# Le service "pipeline" tourne avant le dashboard. Code retour du pipeline :
+#   0 (SUCCESS) ou 2 (PARTIAL) -> le wrapper shell sort en 0, le dashboard demarre.
+#   1 (FAILURE) -> le wrapper sort en 1, le dashboard ne demarre pas.
+services:
+  pipeline:
+    build: .
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./mlruns:/app/mlruns
+    env_file:
+      - path: .env
+        required: false
+    command:
+      - sh
+      - -c
+      - |
+        python -m pipelines.run_pipeline
+        code=$$?
+        if [ "$$code" -eq 1 ]; then exit 1; else exit 0; fi
+
+  dashboard:
+    build: .
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./mlruns:/app/mlruns
+    env_file:
+      - path: .env
+        required: false
+    command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]

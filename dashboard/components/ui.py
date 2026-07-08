@@ -19,7 +19,7 @@ _REPO_ROOT = _DASHBOARD_DIR.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from config import DUCKDB_PATH, PIPELINE_STATE_FILE  # noqa: E402
+from config import APP_LANG_DEFAULT, DUCKDB_PATH, PIPELINE_STATE_FILE  # noqa: E402
 
 I18N_DIR = _DASHBOARD_DIR / "i18n"
 LANGUES_DISPONIBLES = ["fr", "en"]
@@ -36,9 +36,9 @@ def _charger_traductions(langue):
         return json.load(f)
 
 
-def init_langue(defaut="fr"):
+def init_langue(defaut=None):
     if "langue" not in st.session_state:
-        st.session_state["langue"] = defaut
+        st.session_state["langue"] = defaut or APP_LANG_DEFAULT
 
 
 def selecteur_langue():

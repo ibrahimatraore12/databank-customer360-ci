@@ -1,0 +1,17 @@
+.git/
+.github/
+data/
+logs/
+mlruns/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+dbt_project/profiles.yml
+.env
+.dbt/
+.DS_Store
