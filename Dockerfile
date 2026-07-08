@@ -22,4 +22,6 @@ RUN cp dbt_project/profiles.yml.example dbt_project/profiles.yml \
 
 EXPOSE 8501
 
-CMD ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+# Forme shell (pas exec array) : necessaire pour resoudre $PORT, injecte par
+# Cloud Run au runtime (defaut 8501 pour docker-compose / usage local).
+CMD streamlit run dashboard/app.py --server.port=${PORT:-8501} --server.address=0.0.0.0

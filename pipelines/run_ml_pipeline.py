@@ -52,18 +52,16 @@ def run_ml_pipeline(skip_training=False):
         # manuellement en Production) aux clients.
         champion_version, auc_champion = obtenir_champion_actuel()
         champion = charger_champion()
-        df_scores = appliquer_champion(
-            champion, X, customer_ids,
-            champion_version.version if champion_version else None,
-        )
+        version_active = champion_version.version if champion_version else None
+        df_scores = appliquer_champion(champion, X, customer_ids, version_active)
         ecrire_scores(df_scores)
         log_event(
             logger, "INFO", "ML", "PIPELINE", "scores reappliques (skip-training)",
-            {"version_active": champion_version.version if champion_version else None, "n_scores": len(df_scores)},
+            {"version_active": version_active, "n_scores": len(df_scores)},
         )
         return {
             "auc_nouveau": auc_champion,
-            "decision": {"promu": False, "version_active": champion_version.version if champion_version else None},
+            "decision": {"promu": False, "version_active": version_active},
             "n_scores": len(df_scores),
             "avertissements": avertissements,
         }
