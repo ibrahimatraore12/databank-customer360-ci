@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: customer_360
+    description: Vue Gold complete -- une ligne par client (140 attendues).
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+
+  - name: segments
+    description: Rollup portefeuille par segment declaratif (Mass/Premier/Youth/Affluent).
+    columns:
+      - name: segment
+        tests: [not_null, unique]
+
+  - name: nba
+    description: Next Best Action par client -- moteur a regles priorisees (1 = plus urgent).
+    columns:
+      - name: customer_id
+        tests:
+          - not_null
+          - unique
+          - relationships:
+              to: ref('customer_360')
+              field: customer_id
+      - name: priorite
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 7, 8]

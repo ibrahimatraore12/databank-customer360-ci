@@ -15,9 +15,10 @@ clean-targets:
   - "dbt_packages"
 
 vars:
-  # Peut etre surcharge par la variable d'environnement BRONZE_DIR (chemin absolu)
-  # -- utilise par pipelines/run_pipeline.py pour rester independant du CWD.
-  bronze_dir: "{{ env_var('BRONZE_DIR', '../data/bronze') }}"
+  # Valeur par defaut ; surchargeable via la variable d'environnement BRONZE_DIR
+  # (chemin absolu) -- voir models/staging/sources.yml. Utilise par
+  # pipelines/run_pipeline.py pour rester independant du CWD.
+  bronze_dir: "../data/bronze"
   # Miroir des seuils de config.py -- garder synchronise si config.py change.
   churn_recency_seuil_jours: 60
   delinquency_dpd_seuil: 15
