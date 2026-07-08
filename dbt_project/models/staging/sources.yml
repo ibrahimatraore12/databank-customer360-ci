@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: bronze
+    meta:
+      external_location: "{{ var('bronze_dir') }}/{name}.parquet"
+    tables:
+      - name: customers
+      - name: accounts
+      - name: transactions
+      - name: loans
+      - name: cards
+      - name: branches
+      - name: channels
+      - name: interactions
+      - name: complaints
+      - name: offers

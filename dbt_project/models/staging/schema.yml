@@ -1,0 +1,115 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: Un client par ligne. risk_band est la source de verite.
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+      - name: primary_branch_id
+        tests:
+          - relationships:
+              to: ref('stg_branches')
+              field: branch_id
+
+  - name: stg_accounts
+    description: Comptes (1 ou 2 par client).
+    columns:
+      - name: account_id
+        tests: [not_null, unique]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+
+  - name: stg_transactions
+    description: Transactions (grain 1 ligne = 1 transaction).
+    columns:
+      - name: txn_id
+        tests: [not_null, unique]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+      - name: channel_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_channels')
+              field: channel_id
+
+  - name: stg_loans
+    description: Au plus un pret par client.
+    columns:
+      - name: loan_id
+        tests: [not_null, unique]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+
+  - name: stg_cards
+    description: Cartes (0 a N par client).
+    columns:
+      - name: card_id
+        tests: [not_null, unique]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+
+  - name: stg_branches
+    description: Dimension agences.
+    columns:
+      - name: branch_id
+        tests: [not_null, unique]
+
+  - name: stg_channels
+    description: Dimension canaux.
+    columns:
+      - name: channel_id
+        tests: [not_null, unique]
+
+  - name: stg_interactions
+    description: Interactions client (0 a N par client).
+    columns:
+      - name: interaction_id
+        tests: [not_null, unique]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+
+  - name: stg_complaints
+    description: Reclamations (0 a N par client). closed_date nullable (reclamation ouverte).
+    columns:
+      - name: complaint_id
+        tests: [not_null, unique]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+
+  - name: stg_offers
+    description: Offres commerciales (0 a N par client).
+    columns:
+      - name: offer_id
+        tests: [not_null, unique]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id

@@ -1,0 +1,10 @@
+# Copier en profiles.yml (ou pointer DBT_PROFILES_DIR dessus) -- non committe.
+databank_customer360:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "../data/databank.duckdb"
+      threads: 4
+      extensions:
+        - parquet
