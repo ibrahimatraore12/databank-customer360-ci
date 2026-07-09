@@ -12,6 +12,5 @@ dbt_project/profiles.yml
 .env
 .dbt/
 .DS_Store
-mlruns/
 data/raw/
 data/bronze/

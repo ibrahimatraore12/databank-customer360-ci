@@ -36,4 +36,4 @@ services:
     env_file:
       - path: .env
         required: false
-    command: ["streamlit", "run", "dashboard/app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+    command: ["streamlit", "run", "dashboard/APP.py", "--server.port=8501", "--server.address=0.0.0.0"]

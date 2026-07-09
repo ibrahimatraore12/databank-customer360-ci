@@ -112,7 +112,7 @@ entre executions via un snapshot de features persistant.
 
 ## 8. Dashboard
 
-Streamlit multipage (`dashboard/app.py` + `pages/01..06,99`). i18n FR/EN via
+Streamlit multipage (`dashboard/APP.py` + `pages/01..06,99`). i18n FR/EN via
 `components/ui.py::t()` (fichiers `i18n/{fr,en}.json`, cles identiques dans les
 deux langues). Palette de graphiques Plotly issue de la skill dataviz
 (categorielle CVD-safe, sequentielle bleue, divergente bleu/rouge, statuts).

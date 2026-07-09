@@ -29,7 +29,7 @@ Le service `pipeline` s'execute une fois avant le `dashboard` (voir
 ```bash
 pyenv virtualenv 3.11.9 databank-c360-env && pyenv local databank-c360-env
 pip install -r requirements.txt
-python -m pipelines.run_pipeline && streamlit run dashboard/app.py
+python -m pipelines.run_pipeline && streamlit run dashboard/APP.py
 ```
 
 ## Architecture

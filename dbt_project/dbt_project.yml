@@ -27,7 +27,7 @@ vars:
 models:
   databank_customer360:
     staging:
-      +materialized: view
+      +materialized: table
       +schema: staging
     intermediate:
       +materialized: view
