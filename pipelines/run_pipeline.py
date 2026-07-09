@@ -31,7 +31,7 @@ from config import (
     PIPELINE_STATE_FILE,
     XLSX_FILENAME,
 )
-from pipelines.run_ml_pipeline import run_ml_pipeline
+from pipelines.run_ml_pipeline import main as entrainer_et_scorer_modele_ml
 from src.ingest import ingest_xlsx
 from src.logger import log_event, setup_logger, tracer
 from src.validation import valider_bronze, valider_customer_360, valider_dbt_run, valider_dbt_test
@@ -254,10 +254,14 @@ def run_pipeline():
     # --- ML: non-blocking -> PARTIAL on failure, dashboard stays available ---
     demarrer_etape(etat, "ML")
     try:
-        resultat_ml = run_ml_pipeline()
-        ajouter_avertissements(etat, resultat_ml["avertissements"])
+        resultat_ml = entrainer_et_scorer_modele_ml()
         terminer_etape(
-            etat, "ML", {"auc": round(resultat_ml["auc_nouveau"], 4), "n_scores": resultat_ml["n_scores"]},
+            etat, "ML",
+            {
+                "auc": round(resultat_ml["auc"], 4),
+                "n_test": resultat_ml["n_test"],
+                "n_scores": resultat_ml["n_scores"],
+            },
         )
         finaliser_etat(etat, "SUCCESS")
         log_event(logger, "INFO", "ORCHESTRATION", "PIPELINE", "pipeline termine : SUCCESS", {})

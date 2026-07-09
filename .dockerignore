@@ -1,8 +1,5 @@
 .git/
 .github/
-data/
-logs/
-mlruns/
 venv/
 .venv/
 __pycache__/
@@ -15,3 +12,6 @@ dbt_project/profiles.yml
 .env
 .dbt/
 .DS_Store
+mlruns/
+data/raw/
+data/bronze/

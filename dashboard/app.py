@@ -22,6 +22,7 @@ from components.ui import (  # noqa: E402
     donnees_disponibles,
     selecteur_langue,
     signature_footer,
+    statut_pipeline,
     t,
 )
 
@@ -51,7 +52,11 @@ st.write(t("home.intro"))
 if not donnees_disponibles():
     st.warning(t("common.no_data"))
 else:
-    df = charger_customer_360()
+    try:
+        df = charger_customer_360()
+    except Exception:
+        st.error("Données non disponibles. Veuillez contacter l administrateur.")
+        st.stop()
     col1, col2, col3, col4 = st.columns(4)
     col1.metric(t("home.kpi_clients"), len(df))
     col2.metric(t("home.kpi_churn_rate"), f"{100 * df['churn_flag'].mean():.1f}%")
@@ -63,12 +68,12 @@ st.divider()
 st.subheader(t("home.pages_intro"))
 st.markdown(
     f"""
-- **01 Portfolio** -- {t("home.page_portfolio")}
-- **02 Engagement** -- {t("home.page_engagement")}
-- **03 Retention** -- {t("home.page_retention")}
-- **04 Client 360** -- {t("home.page_client360")}
-- **05 Cross-sell** -- {t("home.page_crosssell")}
-- **06 ML Insights** -- {t("home.page_ml")}
+- **Portefeuille Clients** -- {t("home.page_portfolio")}
+- **Comportement et Engagement** -- {t("home.page_engagement")}
+- **Rétention et Risque** -- {t("home.page_retention")}
+- **Vue Client 360°** -- {t("home.page_client360")}
+- **Opportunités Commerciales** -- {t("home.page_crosssell")}
+- **Intelligence Artificielle** -- {t("home.page_ml")}
 """
 )
 
@@ -79,14 +84,6 @@ etat = charger_etat_pipeline()
 if etat is None:
     st.info(t("home.pipeline_status_unknown"))
 else:
-    statut = etat.get("statut")
-    messages = {
-        "SUCCESS": ("success", t("home.pipeline_status_ok")),
-        "PARTIAL": ("warning", t("home.pipeline_status_partial")),
-        "FAILURE": ("error", t("home.pipeline_status_failure")),
-    }
-    niveau, message = messages.get(statut, ("info", statut))
-    getattr(st, niveau)(message)
-    st.caption(f"{t('home.last_run')} : {etat.get('fin') or etat.get('debut')} (run_id={etat.get('run_id')})")
+    statut_pipeline(etat)
 
 signature_footer()

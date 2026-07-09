@@ -19,6 +19,7 @@ load_dotenv(BASE_DIR / ".env")
 # ------------------------------------------------------------------
 APP_LANG_DEFAULT = os.getenv("APP_LANG_DEFAULT", "fr")
 LOG_LEVEL = os.getenv("LOG_LEVEL", "DEBUG")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "databank-admin")
 
 # ------------------------------------------------------------------
 # Chemins

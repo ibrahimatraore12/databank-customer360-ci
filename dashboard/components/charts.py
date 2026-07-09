@@ -38,6 +38,20 @@ STATUT = {
     "critical": "#d03b3b",
 }
 
+# Palette metier banque -- couleurs a signification fixe, utilisees quand
+# une categorie a un sens business explicite (segment, niveau de risque),
+# plutot que la palette categorielle generique ci-dessus.
+# Banking business palette -- fixed-meaning colors, used when a category
+# has an explicit business meaning (segment, risk level), rather than the
+# generic categorical palette above.
+CRITIQUE = "#E63946"   # rouge vif -- churn/risque eleve
+ATTENTION = "#F4A261"  # ambre -- risque modere
+POSITIF = "#2A9D8F"    # vert teal -- risque faible
+INFO = "#457B9D"       # bleu acier -- neutre
+PREMIUM = "#6A0DAD"    # violet -- clients VIP
+
+COULEURS_SENTIMENT = {"Positif": POSITIF, "Neutre": "#9a988f", "Négatif": CRITIQUE}
+
 ENCRE_PRIMAIRE = "#0b0b0b"
 ENCRE_SECONDAIRE = "#52514e"
 ENCRE_MUTED = "#898781"
@@ -66,23 +80,44 @@ def _appliquer_theme(fig, titre=None, hauteur=360, montrer_legende=None):
     return fig
 
 
-def bar_chart(df, categorie, valeur, titre=None, couleur=None, horizontal=False, texte_valeurs=False):
-    """Barres verticales ou horizontales. `couleur` = colonne pour splitter par serie."""
+def bar_chart(
+    df, categorie, valeur, titre=None, couleur=None, horizontal=False,
+    texte_valeurs=False, texte_colonne=None, couleurs=None,
+):
+    """
+    Barres verticales ou horizontales. `couleur` = colonne pour splitter par
+    serie. `texte_colonne` : nom d'une colonne de texte deja formatee (ex:
+    montants FCFA) a afficher sur les barres, prioritaire sur `texte_valeurs`
+    (qui affiche la valeur numerique brute). `couleurs` : dict optionnel
+    {valeur_categorie: couleur_hex} pour une couleur fixe par categorie.
+    """
     orientation = "h" if horizontal else "v"
     x_col, y_col = (valeur, categorie) if horizontal else (categorie, valeur)
+    texte = texte_colonne if texte_colonne else (valeur if texte_valeurs else None)
     fig = px.bar(
-        df, x=x_col, y=y_col, orientation=orientation, color=couleur,
+        df, x=x_col, y=y_col, orientation=orientation, color=couleur or (categorie if couleurs else None),
         color_discrete_sequence=CATEGORIEL,
-        text=valeur if texte_valeurs else None,
+        color_discrete_map=couleurs,
+        text=texte,
     )
     fig.update_traces(marker_line_width=0)
-    if texte_valeurs:
+    if texte:
         fig.update_traces(textposition="outside")
-    return _appliquer_theme(fig, titre, montrer_legende=couleur is not None)
+    return _appliquer_theme(fig, titre, montrer_legende=(couleur is not None or couleurs is not None))
 
 
-def donut_chart(df, noms, valeurs, titre=None):
-    fig = px.pie(df, names=noms, values=valeurs, hole=0.55, color_discrete_sequence=CATEGORIEL)
+def donut_chart(df, noms, valeurs, titre=None, couleurs=None):
+    """
+    Donut chart. `couleurs` : dict optionnel {valeur_categorie: couleur_hex}
+    pour imposer une couleur fixe par categorie (ex: segments, niveaux de
+    risque) plutot que la palette categorielle generique.
+    """
+    fig = px.pie(
+        df, names=noms, values=valeurs, hole=0.55,
+        color=noms if couleurs else None,
+        color_discrete_map=couleurs,
+        color_discrete_sequence=CATEGORIEL,
+    )
     fig.update_traces(textinfo="percent+label", marker=dict(line=dict(color="#fcfcfb", width=2)))
     return _appliquer_theme(fig, titre, montrer_legende=False)
 
@@ -112,7 +147,77 @@ def gauge_score(valeur, titre="Score digital", max_valeur=99):
     return _appliquer_theme(fig, hauteur=220, montrer_legende=False)
 
 
-def ligne_temporelle(df, x, y, titre=None, couleur=CATEGORIEL[0]):
+def gauge_risque(valeur, titre="Score de risque"):
+    """Jauge 0-100 coloree vert/ambre/rouge -- l'aiguille prend la couleur du bucket courant."""
+    if valeur > 70:
+        couleur = CRITIQUE
+    elif valeur >= 40:
+        couleur = ATTENTION
+    else:
+        couleur = POSITIF
+    fig = go.Figure(go.Indicator(
+        mode="gauge+number",
+        value=valeur,
+        title={"text": titre},
+        gauge={
+            "axis": {"range": [0, 100]},
+            "bar": {"color": couleur},
+            "bgcolor": "rgba(0,0,0,0)",
+            "steps": [
+                {"range": [0, 40], "color": "#eaf5f3"},
+                {"range": [40, 70], "color": "#fdf1e3"},
+                {"range": [70, 100], "color": "#fbe6e7"},
+            ],
+        },
+    ))
+    return _appliquer_theme(fig, hauteur=220, montrer_legende=False)
+
+
+def sparkline(df, x, y, couleur=CATEGORIEL[0]):
+    """Mini courbe sans axes ni grille -- tendance rapide (ex: 6 derniers mois)."""
+    fig = px.line(df, x=x, y=y)
+    fig.update_traces(line=dict(width=2, color=couleur), mode="lines+markers", marker=dict(size=4))
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False)
+    fig.update_layout(
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(l=0, r=0, t=0, b=0), height=80, showlegend=False,
+    )
+    return fig
+
+
+def ligne_temporelle(df, x, y, titre=None, couleur=CATEGORIEL[0], annoter_dernier_point=False):
+    """Courbe temporelle. `annoter_dernier_point` : etiquette la derniere valeur."""
     fig = px.line(df, x=x, y=y, color_discrete_sequence=[couleur])
-    fig.update_traces(line=dict(width=2))
+    fig.update_traces(line=dict(width=2), mode="lines+markers")
+    if annoter_dernier_point and len(df):
+        dernier = df.iloc[-1]
+        fig.add_annotation(
+            x=dernier[x], y=dernier[y], text=f"{dernier[y]:,.0f}".replace(",", " "),
+            showarrow=True, arrowhead=2, ax=0, ay=-30,
+            font=dict(color=ENCRE_PRIMAIRE, size=12), bgcolor="#fcfcfb",
+        )
     return _appliquer_theme(fig, titre, montrer_legende=False)
+
+
+def scatter_chart(df, x, y, couleur=None, titre=None, zones=None):
+    """
+    Nuage de points, colore par categorie si `couleur` est fourni.
+    `zones` : liste optionnelle de dicts {"x0","x1","y0","y1","couleur","texte"}
+    pour dessiner des zones rectangulaires annotees (ex: seuils de risque).
+    """
+    fig = px.scatter(df, x=x, y=y, color=couleur, color_discrete_sequence=CATEGORIEL)
+    fig.update_traces(marker=dict(size=8, opacity=0.75))
+
+    for zone in zones or []:
+        fig.add_shape(
+            type="rect", x0=zone["x0"], x1=zone["x1"], y0=zone["y0"], y1=zone["y1"],
+            fillcolor=zone["couleur"], opacity=0.10, line_width=0, layer="below",
+        )
+        fig.add_annotation(
+            x=(zone["x0"] + zone["x1"]) / 2 if zone["x1"] != float("inf") else zone["x0"] * 1.3,
+            y=zone["y1"], text=zone["texte"], showarrow=False,
+            font=dict(color=zone["couleur"], size=12), yshift=-10,
+        )
+
+    return _appliquer_theme(fig, titre, montrer_legende=couleur is not None)
