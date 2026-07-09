@@ -26,9 +26,14 @@ from components.ui import (  # noqa: E402
     donnees_disponibles,
     formatter_montant,
     formatter_pourcentage,
+    injecter_css_global,
+    label,
+    logo_sidebar,
+    nettoyer_colonnes,
     selecteur_langue,
     signature_footer,
     t,
+    titre_page,
 )
 
 # Priorites NBA qui representent une opportunite commerciale (cross-sell),
@@ -37,18 +42,19 @@ from components.ui import (  # noqa: E402
 # NBA priorities that represent a commercial opportunity (cross-sell),
 # excluding recovery/complaint/retention/onboarding (1-4) and "maintain
 # the relationship" with no action (8) -- see dbt marts/nba.sql.
-PRIORITES_OPPORTUNITE = {5: "Prêt personnel", 6: "Carte bancaire", 7: "Offre personnalisée"}
-
 st.set_page_config(page_title="dataBank CI -- Opportunités Commerciales", page_icon="🏦", layout="wide")
+injecter_css_global()
+logo_sidebar()
 selecteur_langue()
 
-st.title(t("crosssell.title"))
-st.caption(t("crosssell.subtitle"))
-st.info(
-    "Détectez les opportunités de vente croisée et de montée en gamme. "
-    "Chaque client est évalué sur sa propension à accepter une offre et la "
-    "valeur potentielle générée pour la banque."
-)
+PRIORITES_OPPORTUNITE = {
+    5: t("crosssell.offer_personal_loan"),
+    6: t("crosssell.offer_bank_card"),
+    7: t("crosssell.offer_personalized"),
+}
+
+titre_page(t("crosssell.title"), t("crosssell.subtitle"))
+st.info(t("crosssell.intro"))
 
 if not donnees_disponibles():
     st.warning(t("common.no_data"))
@@ -59,7 +65,7 @@ try:
     nba = charger_nba()
     offers = charger_table("stg_offers", schema="main_staging")
 except Exception:
-    st.error("Données non disponibles. Veuillez contacter l administrateur.")
+    st.error(t("common.data_error"))
     st.stop()
 
 # --- Probabilite d acceptation et valeur potentielle par client ---
@@ -82,9 +88,13 @@ opportunites["offre_recommandee"] = opportunites["priorite"].map(PRIORITES_OPPOR
 
 # --- Filtres ---
 col_f1, col_f2, col_f3 = st.columns(3)
-segments_choisis = col_f1.multiselect("Segment", sorted(df["segment"].unique()), default=[])
-villes_choisies = col_f2.multiselect("Ville", sorted(df["city"].unique()), default=[])
-offres_choisies = col_f3.multiselect("Type d'offre", list(PRIORITES_OPPORTUNITE.values()), default=[])
+segments_choisis = col_f1.multiselect(
+    t("crosssell.filter_segment"), sorted(df["segment"].unique()), default=[],
+)
+villes_choisies = col_f2.multiselect(t("crosssell.filter_city"), sorted(df["city"].unique()), default=[])
+offres_choisies = col_f3.multiselect(
+    t("crosssell.filter_offer_type"), list(PRIORITES_OPPORTUNITE.values()), default=[],
+)
 
 filtrees = opportunites
 if segments_choisis:
@@ -97,11 +107,10 @@ if offres_choisies:
 # --- KPI et encadre recapitulatif ---
 # --- KPI and summary box ---
 valeur_totale = filtrees["valeur_potentielle"].sum()
-st.metric("💰 Valeur potentielle totale", formatter_montant(valeur_totale))
-st.success(
-    f"Potentiel commercial identifié : {formatter_montant(valeur_totale)} "
-    f"sur {len(filtrees)} clients ciblés"
-)
+st.metric(t("crosssell.kpi_total_value"), formatter_montant(valeur_totale))
+st.success(t("crosssell.summary_success", valeur=formatter_montant(valeur_totale), nb=len(filtrees)))
+
+st.divider()
 
 # --- Taux de conversion historique par type d offre ---
 # --- Historical conversion rate by offer type ---
@@ -109,23 +118,26 @@ conversion = (
     offers.groupby("offer_type")["accepted_flag"].mean().mul(100).round(1)
     .reset_index(name="taux_conversion_pct").sort_values("taux_conversion_pct")
 )
+conversion_aff = nettoyer_colonnes(conversion)
 fig = bar_chart(
-    conversion, "offer_type", "taux_conversion_pct",
-    titre="Taux de conversion historique par type d'offre", horizontal=True,
+    conversion_aff, label("offer_type"), label("taux_conversion_pct"),
+    titre=t("crosssell.chart_conversion_by_offer"), horizontal=True,
 )
 st.plotly_chart(fig, use_container_width=True)
 
+st.divider()
+
 # --- Tableau des opportunites, colore par score de confiance ---
 # --- Opportunities table, colored by confidence score ---
-st.subheader("Opportunités par client")
+st.subheader(t("crosssell.table_title"))
 tableau = pd.DataFrame({
-    "Nom": filtrees["full_name"],
-    "Segment": filtrees["segment"],
-    "Offre recommandée": filtrees["offre_recommandee"],
-    "Probabilité d'acceptation": filtrees["probabilite_acceptation"].apply(
+    t("common.col_name"): filtrees["full_name"],
+    t("common.col_segment"): filtrees["segment"],
+    t("common.col_offer_recommended"): filtrees["offre_recommandee"],
+    t("common.col_acceptance_probability"): filtrees["probabilite_acceptation"].apply(
         lambda v: formatter_pourcentage(v, 0)
     ),
-    "Valeur potentielle": filtrees["valeur_potentielle"].apply(formatter_montant),
+    t("common.col_potential_value"): filtrees["valeur_potentielle"].apply(formatter_montant),
     "_confiance": filtrees["probabilite_acceptation"],
 }).sort_values("_confiance", ascending=False)
 
@@ -139,7 +151,7 @@ def _fond_confiance(row):
 
 
 if tableau.empty:
-    st.caption("Aucune opportunité ne correspond aux filtres sélectionnés.")
+    st.caption(t("crosssell.no_results"))
 else:
     style = tableau.style.apply(_fond_confiance, axis=1).hide(axis="columns", subset=["_confiance"])
     st.dataframe(style, use_container_width=True, hide_index=True)

@@ -25,9 +25,14 @@ from components.ui import (  # noqa: E402
     donnees_disponibles,
     formatter_montant,
     formatter_pourcentage,
+    injecter_css_global,
+    label,
+    logo_sidebar,
+    nettoyer_colonnes,
     selecteur_langue,
     signature_footer,
     t,
+    titre_page,
 )
 
 # Seuil de dormance digitale (client avec l app mais inactif depuis plus de
@@ -38,15 +43,12 @@ SEUIL_DORMANCE_JOURS = 30
 SEUIL_ALERTE_DORMANCE_PCT = 20.0
 
 st.set_page_config(page_title="dataBank CI -- Comportement et Engagement", page_icon="🏦", layout="wide")
+injecter_css_global()
+logo_sidebar()
 selecteur_langue()
 
-st.title(t("engagement.title"))
-st.caption(t("engagement.subtitle"))
-st.info(
-    "Analysez comment vos clients utilisent leurs produits bancaires. "
-    "Identifiez les tendances d activité, l adoption des canaux digitaux "
-    "et les comportements transactionnels clés."
-)
+titre_page(t("engagement.title"), t("engagement.subtitle"))
+st.info(t("engagement.intro"))
 
 if not donnees_disponibles():
     st.warning(t("common.no_data"))
@@ -56,7 +58,7 @@ try:
     df = charger_customer_360()
     transactions = charger_table("stg_transactions", schema="main_staging")
 except Exception:
-    st.error("Données non disponibles. Veuillez contacter l administrateur.")
+    st.error(t("common.data_error"))
     st.stop()
 
 # --- KPIs ---
@@ -67,10 +69,10 @@ taux_digital = 100 * (df["nb_canaux_digitaux_actifs"] > 0).mean()
 taux_mobile_money = 100 * df["mobile_money_linked"].mean()
 
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("Volume total transactions", f"{volume_total:,}".replace(",", " "))
-col2.metric("Panier moyen", formatter_montant(panier_moyen))
-col3.metric("Taux adoption digitale", formatter_pourcentage(taux_digital, 0))
-col4.metric("Taux mobile money", formatter_pourcentage(taux_mobile_money, 0))
+col1.metric(t("engagement.kpi_volume_total"), f"{volume_total:,}".replace(",", " "))
+col2.metric(t("engagement.kpi_avg_basket"), formatter_montant(panier_moyen))
+col3.metric(t("engagement.kpi_digital_adoption_rate"), formatter_pourcentage(taux_digital, 0))
+col4.metric(t("engagement.kpi_mobile_money_rate"), formatter_pourcentage(taux_mobile_money, 0))
 
 # --- Alerte clients dormants digitaux ---
 # --- Digital dormant customers alert ---
@@ -78,49 +80,58 @@ utilisateurs_app = df[df["mobile_app_active"]]
 dormants = utilisateurs_app[utilisateurs_app["recence_jours"] > SEUIL_DORMANCE_JOURS]
 pct_dormants = 100 * len(dormants) / len(utilisateurs_app) if len(utilisateurs_app) else 0
 if pct_dormants > SEUIL_ALERTE_DORMANCE_PCT:
-    st.info(
-        f"📱 {len(dormants)} clients ont l application mais ne l utilisent pas. "
-        "Recommandation : campagne d activation digitale ciblée."
-    )
+    st.info(t("engagement.alert_dormant", nb=len(dormants)))
 
 # --- Courbe d evolution mensuelle des transactions ---
 # --- Monthly transaction volume trend ---
 transactions = transactions.copy()
 transactions["mois"] = transactions["txn_datetime"].dt.to_period("M").astype(str)
 evolution = transactions.groupby("mois").size().reset_index(name="nb_transactions")
+evolution_aff = nettoyer_colonnes(evolution)
 fig = ligne_temporelle(
-    evolution, "mois", "nb_transactions",
-    titre="Évolution mensuelle du volume de transactions", annoter_dernier_point=True,
+    evolution_aff, label("mois"), label("nb_transactions"),
+    titre=t("engagement.chart_monthly_evolution"), annoter_dernier_point=True,
 )
 st.plotly_chart(fig, use_container_width=True)
+
+st.divider()
 
 # --- Scatter recence vs score digital, zones annotees ---
 # --- Recency vs digital score scatter, annotated zones ---
 zones = [
     {
         "x0": 60, "x1": max(df["recence_jours"].max() * 1.1, 61), "y0": 0, "y1": 40,
-        "couleur": CRITIQUE, "texte": "Clients inactifs à risque",
+        "couleur": CRITIQUE, "texte": t("engagement.zone_inactive_risk"),
     },
     {
         "x0": 0, "x1": 30, "y0": 60, "y1": 100,
-        "couleur": POSITIF, "texte": "Clients engagés et digitaux",
+        "couleur": POSITIF, "texte": t("engagement.zone_engaged"),
     },
 ]
+df_scatter = nettoyer_colonnes(df[["recence_jours", "score_digital", "segment"]])
 fig = scatter_chart(
-    df, "recence_jours", "score_digital", couleur="segment",
-    titre="Récence transactionnelle vs adoption digitale", zones=zones,
+    df_scatter, label("recence_jours"), label("score_digital"), couleur=label("segment"),
+    titre=t("engagement.chart_recency_vs_digital"), zones=zones,
 )
 st.plotly_chart(fig, use_container_width=True)
+
+st.divider()
 
 # --- Complements : distribution du score digital et canal prefere ---
 # --- Supplementary: digital score distribution and preferred channel ---
 col_a, col_b = st.columns(2)
 with col_a:
-    fig = histogramme(df, "score_digital", titre=t("engagement.chart_digital_score_dist"), nbins=4)
+    df_hist = nettoyer_colonnes(df[["score_digital"]])
+    fig = histogramme(
+        df_hist, label("score_digital"), titre=t("engagement.chart_digital_score_dist"), nbins=4,
+    )
     st.plotly_chart(fig, use_container_width=True)
 with col_b:
     canal = df.groupby("preferred_channel").size().reset_index(name="nb_clients")
-    fig = donut_chart(canal, "preferred_channel", "nb_clients", titre=t("engagement.chart_channel_pref"))
+    canal_aff = nettoyer_colonnes(canal)
+    fig = donut_chart(
+        canal_aff, label("preferred_channel"), label("nb_clients"), titre=t("engagement.chart_channel_pref"),
+    )
     st.plotly_chart(fig, use_container_width=True)
 
 col_c, col_d = st.columns(2)
@@ -129,8 +140,10 @@ with col_c:
         df.groupby("segment")["taux_acceptation_offres_pct"].mean().reset_index()
         .sort_values("taux_acceptation_offres_pct", ascending=False)
     )
+    offres_aff = nettoyer_colonnes(offres)
     fig = bar_chart(
-        offres, "segment", "taux_acceptation_offres_pct", titre=t("engagement.chart_offers_acceptance"),
+        offres_aff, label("segment"), label("taux_acceptation_offres_pct"),
+        titre=t("engagement.chart_offers_acceptance"),
     )
     st.plotly_chart(fig, use_container_width=True)
 with col_d:
@@ -140,7 +153,14 @@ with col_d:
             reclamations.assign(a_severe=reclamations["nb_reclamations_severes"] > 0)
             .groupby("a_severe").size().reset_index(name="nb_clients")
         )
-        fig = donut_chart(severite, "a_severe", "nb_clients", titre=t("engagement.chart_complaints_severity"))
+        severite["a_severe"] = severite["a_severe"].map(
+            {True: t("engagement.severe"), False: t("engagement.not_severe")},
+        )
+        severite_aff = nettoyer_colonnes(severite)
+        fig = donut_chart(
+            severite_aff, label("a_severe"), label("nb_clients"),
+            titre=t("engagement.chart_complaints_severity"),
+        )
         st.plotly_chart(fig, use_container_width=True)
     else:
         st.info(t("common.no_data"))

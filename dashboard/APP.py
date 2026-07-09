@@ -20,10 +20,13 @@ from components.ui import (  # noqa: E402
     charger_customer_360,
     charger_etat_pipeline,
     donnees_disponibles,
+    injecter_css_global,
+    logo_sidebar,
     selecteur_langue,
     signature_footer,
     statut_pipeline,
     t,
+    titre_page,
 )
 
 st.set_page_config(
@@ -32,21 +35,11 @@ st.set_page_config(
     layout="wide",
 )
 
-st.markdown(
-    """
-    <style>
-      .block-container { padding-top: 2rem; }
-      [data-testid="stMetricValue"] { font-size: 1.6rem; }
-      footer { visibility: hidden; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
-
+injecter_css_global()
+logo_sidebar()
 selecteur_langue()
 
-st.title(t("home.title"))
-st.caption(t("common.app_subtitle"))
+titre_page(t("home.title"), t("common.app_subtitle"))
 st.write(t("home.intro"))
 
 if not donnees_disponibles():
@@ -55,7 +48,7 @@ else:
     try:
         df = charger_customer_360()
     except Exception:
-        st.error("Données non disponibles. Veuillez contacter l administrateur.")
+        st.error(t("common.data_error"))
         st.stop()
     col1, col2, col3, col4 = st.columns(4)
     col1.metric(t("home.kpi_clients"), len(df))
@@ -68,12 +61,12 @@ st.divider()
 st.subheader(t("home.pages_intro"))
 st.markdown(
     f"""
-- **Portefeuille Clients** -- {t("home.page_portfolio")}
-- **Comportement et Engagement** -- {t("home.page_engagement")}
-- **Rétention et Risque** -- {t("home.page_retention")}
-- **Vue Client 360°** -- {t("home.page_client360")}
-- **Opportunités Commerciales** -- {t("home.page_crosssell")}
-- **Intelligence Artificielle** -- {t("home.page_ml")}
+- **{t("portfolio.title")}** -- {t("home.page_portfolio")}
+- **{t("engagement.title")}** -- {t("home.page_engagement")}
+- **{t("retention.title")}** -- {t("home.page_retention")}
+- **{t("client360.title")}** -- {t("home.page_client360")}
+- **{t("crosssell.title")}** -- {t("home.page_crosssell")}
+- **{t("ml.title")}** -- {t("home.page_ml")}
 """
 )
 
