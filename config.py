@@ -27,6 +27,7 @@ ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "databank-admin")
 XLSX_FILENAME = "starter_dataset.xlsx"
 RAW_DIR = BASE_DIR / "data" / "raw"
 BRONZE_DIR = BASE_DIR / "data" / "bronze"
+ENRICHED_DIR = BASE_DIR / "data" / "enriched"
 DUCKDB_PATH = BASE_DIR / "data" / "databank.duckdb"
 LOGS_DIR = BASE_DIR / "logs"
 PIPELINE_STATE_FILE = LOGS_DIR / "pipeline_state.json"

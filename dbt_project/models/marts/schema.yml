@@ -2,7 +2,80 @@ version: 2
 
 models:
   - name: customer_360
-    description: Vue Gold complete -- une ligne par client (140 attendues).
+    description: >
+      Vue Gold complete -- une ligne par client (540 attendues : 140 reels +
+      400 synthetiques, voir Etape 0/2). Filtrer sur is_synthetic pour isoler
+      la population reelle.
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+
+      - name: is_synthetic
+        tests: [not_null]
+        description: >
+          Distingue les 140 clients reels (False) des 400 clients
+          synthetiques generes par Bootstrap metier (True) -- voir
+          docs/synthetic_data_rationale.md. Filtre obligatoire pour toute
+          analyse destinee a un audit ou une decision de production.
+
+      - name: churn_flag
+        description: >
+          Definition METIER unique du risque de depart client (Semantic
+          Layer -- voir models/semantic/semantic_definitions.yml), calculee
+          UNE SEULE FOIS ici et appliquee identiquement aux 140 reels et
+          400 synthetiques.
+        meta:
+          type: metrique_booleenne
+          regle_inference: >
+            recence_jours > 60
+            OR nb_reclamations_ouvertes >= 2
+            OR (tendance_3m = 'BAISSE' AND recence_jours > 30)
+            OR (score_digital = 0 AND anciennete_jours > 365 AND nb_txn_90j < 5)
+
+      # --- Ontologie (Etape 3) : 5 classes inferees -- detail complet des
+      # regles/actions/valeur business dans models/semantic/semantic_definitions.yml
+      - name: is_high_value_at_risk
+        description: Client VIP (Premier/Affluent) montrant un signal de depart.
+        meta:
+          type: classe_ontologique
+          regle_inference: "segment IN ('Premier','Affluent') AND (churn_flag OR nb_reclamations_ouvertes > 0)"
+          action_recommandee: "Contact conseiller senior sous 48h"
+          equivalent_crm: "Tag 'Client Prioritaire Retention'"
+
+      - name: is_digitally_dormant_salary
+        description: Client fidele (salaire domicilie) mais totalement absent du digital.
+        meta:
+          type: classe_ontologique
+          regle_inference: "salaire_domicilie = True AND score_digital = 0"
+          action_recommandee: "Campagne d'activation mobile app / internet banking sous 30j"
+          equivalent_crm: "Tag 'Cible Onboarding Digital'"
+
+      - name: is_complaints_driven_churn_risk
+        description: Risque de depart dont la CAUSE est une insatisfaction identifiee.
+        meta:
+          type: classe_ontologique
+          regle_inference: "nb_reclamations_ouvertes >= 1 AND (churn_flag OR tendance_3m = 'BAISSE')"
+          action_recommandee: "Resolution prioritaire de la reclamation + suivi J+7"
+          equivalent_crm: "Tag 'Reclamation a Impact Retention'"
+
+      - name: is_cross_sell_prime_target
+        description: Client stable avec epargne disponible et sans credit.
+        meta:
+          type: classe_ontologique
+          regle_inference: "nb_prets = 0 AND solde_moyen_90j_xof > monthly_income_xof AND NOT churn_flag"
+          action_recommandee: "Proposition pret personnel ou produit d'epargne premium"
+          equivalent_crm: "Tag 'Opportunite Credit'"
+
+      - name: is_salary_upsell_opportunity
+        description: Client actif et engage, mais dont le salaire n'est pas encore domicilie.
+        meta:
+          type: classe_ontologique
+          regle_inference: "salaire_domicilie = False AND nb_txn_90j >= 5"
+          action_recommandee: "Offre de domiciliation salaire (avantages tarifaires, decouvert preferentiel)"
+          equivalent_crm: "Tag 'Opportunite Domiciliation'"
+
+  - name: ml_features
+    description: Sous-ensemble de customer_360 dedie au ML (Etape 4) -- colonnes pertinentes pour le scoring de churn uniquement.
     columns:
       - name: customer_id
         tests: [not_null, unique]

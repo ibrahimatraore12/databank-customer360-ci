@@ -202,5 +202,58 @@
   "engagement.not_severe": "Non sévère",
   "crosssell.offer_personal_loan": "Prêt personnel",
   "crosssell.offer_bank_card": "Carte bancaire",
-  "crosssell.offer_personalized": "Offre personnalisée"
+  "crosssell.offer_personalized": "Offre personnalisée",
+
+  "reco.title": "Recommandations Exécutives",
+  "reco.subtitle": "Synthèse pour comité de direction — situation actuelle, plan d'action 90 jours, impact chiffré",
+  "reco.intro": "Cette page traduit les signaux du portefeuille (140 clients réels) en décisions concrètes. Chaque recommandation cite un chiffre mesuré, un responsable et un délai — aucun exemple générique.",
+  "reco.note_scope": "Toutes les figures de cette page portent sur les 140 clients réels uniquement (is_synthetic=False) — jamais sur les 400 clients synthétiques, qui ne représentent pas un portefeuille réel.",
+
+  "reco.section1_title": "1. Situation actuelle",
+  "reco.kpi_churn": "🔴 Taux de départ (churn)",
+  "reco.kpi_delinquency": "🟠 Taux de délinquance",
+  "reco.kpi_nbi": "🔵 NBI total du portefeuille",
+  "reco.kpi_hvar": "🔴 Clients VIP à risque",
+  "reco.kpi_churn_delta": "vs référence marché 8-12 % (BCEAO 2023)",
+
+  "reco.section2_title": "2. Cinq recommandations prioritaires",
+
+  "reco.card1_title": "① Sécuriser les clients VIP à risque de départ",
+  "reco.card1_metric": "{n} client(s) segment Premier/Affluent classés HIGH_VALUE_AT_RISK, représentant {nbi} de NBI annuel exposé.",
+  "reco.card1_action": "Contact conseiller senior sous 48h, plan de rétention individualisé.",
+  "reco.card1_owner": "Responsable : Directeur Commercial",
+  "reco.card1_delay": "Délai : 48h par client, campagne complète sous 2 semaines",
+
+  "reco.card2_title": "② Traiter les réclamations à impact rétention",
+  "reco.card2_metric_zero": "0 cas actif sur les données réelles actuellement (le critère se déclenche en pratique surtout sur le portefeuille synthétique — voir docs/synthetic_data_rationale.md). Le processus doit néanmoins rester en place pour capter les cas futurs.",
+  "reco.card2_metric": "{n} client(s) avec réclamation ouverte ET signal de départ (COMPLAINTS_DRIVEN_CHURN_RISK).",
+  "reco.card2_action": "Résolution prioritaire sous SLA réduit + suivi J+7 obligatoire.",
+  "reco.card2_owner": "Responsable : Service Client",
+  "reco.card2_delay": "Délai : SLA 48h résolution, suivi à J+7",
+
+  "reco.card3_title": "③ Activer le digital chez les clients fidèles dormants",
+  "reco.card3_metric": "{n} client(s) avec salaire domicilié mais score digital = 0 (DIGITALLY_DORMANT_SALARY) — base fidélisée à faible coût de service potentiel.",
+  "reco.card3_action": "Campagne d'activation mobile app / internet banking, accompagnement en agence si besoin.",
+  "reco.card3_owner": "Responsable : Conseiller Digital / Marketing",
+  "reco.card3_delay": "Délai : campagne sous 30 jours",
+  "reco.card3_impact_note": "Impact non chiffré en FCFA (pas de coût unitaire par canal dans les données sources) — impact directionnel : réduction du coût de service sur une base déjà fidèle.",
+
+  "reco.card4_title": "④ Proposer un crédit aux épargnants sans prêt",
+  "reco.card4_metric": "{n} client(s) sans prêt et avec solde disponible supérieur à leur revenu mensuel (CROSS_SELL_PRIME_TARGET).",
+  "reco.card4_action": "Proposition pret personnel ou produit d'épargne premium, ciblage par conseiller.",
+  "reco.card4_owner": "Responsable : Direction Crédit",
+  "reco.card4_delay": "Délai : campagne sous 60 jours",
+  "reco.card4_impact": "Impact plancher estimé : {impact} de frais de tenue de compte additionnels/an (hors marge d'intérêt, non chiffrée pour rester conservateur).",
+
+  "reco.card5_title": "⑤ Convertir les clients actifs en salaire domicilié",
+  "reco.card5_metric": "{n} client(s) actifs (≥5 transactions/90j) sans salaire domicilié (SALARY_UPSELL_OPPORTUNITY).",
+  "reco.card5_action": "Offre de domiciliation salaire (avantages tarifaires, découvert préférentiel).",
+  "reco.card5_owner": "Responsable : Direction Commerciale",
+  "reco.card5_delay": "Délai : campagne sous 45 jours",
+  "reco.card5_impact": "Impact mesuré : les clients avec salaire domicilié ont un NBI moyen supérieur de {ecart} à ceux sans domiciliation — potentiel de {impact}/an sur les {n} candidats.",
+
+  "reco.section3_title": "3. Feuille de route à 90 jours",
+  "reco.roadmap_30": "**Jours 0-30** : Contact des {n_hvar} clients VIP à risque (Reco ①) · Lancement campagne activation digitale (Reco ③)",
+  "reco.roadmap_60": "**Jours 31-60** : Campagne cross-sell crédit auprès des {n_cross} épargnants sans prêt (Reco ④) · Suivi des réclamations à impact rétention (Reco ②, processus continu)",
+  "reco.roadmap_90": "**Jours 61-90** : Campagne domiciliation salaire (Reco ⑤) · Bilan intermédiaire : mesurer l'évolution du taux de churn réel vs {taux_churn} de référence"
 }

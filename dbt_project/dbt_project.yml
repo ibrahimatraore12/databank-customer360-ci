@@ -19,10 +19,18 @@ vars:
   # (chemin absolu) -- voir models/staging/sources.yml. Utilise par
   # pipelines/run_pipeline.py pour rester independant du CWD.
   bronze_dir: "../data/bronze"
+  # Meme principe pour la couche enrichie (Etape 0) -- voir src/build_enriched_layer.py
+  enriched_dir: "../data/enriched"
   # Miroir des seuils de config.py -- garder synchronise si config.py change.
   churn_recency_seuil_jours: 60
   delinquency_dpd_seuil: 15
   score_digital_seuils: [0, 33, 66, 99]
+  # Regle churn_flag enrichie (Etape 1) -- voir customer_360.sql pour le detail
+  # des 4 criteres. Le seuil recency reste churn_recency_seuil_jours ci-dessus.
+  churn_reclamations_ouvertes_seuil: 2
+  churn_recence_tendance_seuil_jours: 30
+  churn_anciennete_hibernation_seuil_jours: 365
+  churn_nb_txn_90j_hibernation_seuil: 5
 
 models:
   databank_customer360:

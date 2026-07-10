@@ -15,3 +15,15 @@ sources:
       - name: interactions
       - name: complaints
       - name: offers
+
+  # Couche enrichie (Etape 0) -- voir src/build_enriched_layer.py.
+  # Fichiers CSV plutot que parquet : produits par pandas en une passe,
+  # pas de gain de perf a parquetiser des fichiers de cette taille (<=540 lignes).
+  - name: enriched
+    meta:
+      external_location: "{{ env_var('ENRICHED_DIR', var('enriched_dir')) }}/{name}.csv"
+    tables:
+      - name: mobile_money_enriched
+      - name: credit_bureau_enriched
+      - name: customer_profitability
+      - name: synthetic_customers

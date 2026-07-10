@@ -8,6 +8,10 @@ import duckdb
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
+from src.logger import log_event, setup_logger
+
+logger = setup_logger("ml_data", "ml")
+
 # Colonnes exclues des features : identifiants, dates brutes, colonnes trop
 # granulaires pour 140 observations, et toute colonne qui definit le label
 # (recence_jours/derniere_txn_datetime sont la definition meme de churn_flag,
@@ -16,15 +20,36 @@ from sklearn.model_selection import train_test_split
 # for 140 observations, and any column that defines the label
 # (recence_jours/derniere_txn_datetime literally define churn_flag,
 # including them would be a data leak).
+#
+# CONCEPT : Data Leakage
+# recence_jours > 60 est UN DES 4 criteres qui DEFINISSENT churn_flag
+# (voir customer_360.sql, Etape 1). L'inclure comme feature reviendrait a
+# donner au modele une partie de la reponse -- il apprendrait "quand
+# recence_jours > 60, prediction = churn" avec un AUC proche de 1.0 en
+# test, mais totalement inutile en production ou recence_jours n'est
+# connu qu'APRES coup. Analogie bancaire : c'est comme noter un dossier
+# de credit en utilisant "a fait defaut" comme variable explicative du
+# defaut -- le modele "predit" parfaitement un evenement qu'on lui a deja
+# donne la reponse.
+#
+# is_synthetic est exclu pour la meme famille de raison, mais un biais
+# METHODOLOGIQUE plutot qu'une fuite de label : si le modele apprend a
+# distinguer un client synthetique d'un client reel (les distributions ne
+# sont jamais parfaitement identiques, voir Etape 0), il pourrait se
+# servir de ce signal comme proxy du churn PARCE QUE le taux de churn
+# differe entre les deux populations (15.7% reel vs 10.8% synthetique) --
+# un raccourci qui n'existe pas en production (un nouveau client n'a pas
+# de flag is_synthetic).
 COLONNES_EXCLUES = {
     "customer_id", "full_name", "date_of_birth", "onboarding_date",
     "last_contact_date", "derniere_txn_datetime", "date_snapshot",
     "recence_jours", "primary_branch_id", "branch_name", "city", "district",
+    "is_synthetic",
 }
 
 COLONNES_CATEGORIELLES = [
     "gender", "segment", "occupation", "kyc_level", "risk_band",
-    "marital_status", "preferred_channel", "branch_type",
+    "marital_status", "preferred_channel", "branch_type", "tendance_3m",
 ]
 
 # Memorise les colonnes one-hot apprises lors du dernier preprocess_data(fit=True),
@@ -34,29 +59,69 @@ COLONNES_CATEGORIELLES = [
 _ETAT_PREPROCESSING = {"colonnes_train": None}
 
 
-def load_data(duckdb_path: str, table: str) -> pd.DataFrame:
+def load_data(
+    duckdb_path: str, table: str = "main_marts.ml_features", use_synthetic: bool = True
+) -> pd.DataFrame:
     """
-    Load a table from the DuckDB warehouse into a DataFrame.
+    Load ML features from the DuckDB Gold layer.
+    Charge les features ML depuis la couche Gold DuckDB.
+
+    # CONCEPT : Gold Layer
+    # Dans l'architecture Medaillon, la couche Gold contient les donnees
+    # pretes pour la consommation analytique et ML. ml_features est une
+    # vue DEDIEE avec uniquement les colonnes pertinentes pour le modele
+    # (pas toutes les colonnes de customer_360, qui contient aussi
+    # full_name, last_contact_date... sans valeur predictive).
+    #
+    # PARAMETRE use_synthetic :
+    # True  -> Dataset complet (140 reels + 400 synthetiques) = n=540
+    #          -> Utiliser pour entrainer XGBoost / Random Forest (Scenario B)
+    # False -> Dataset reel uniquement (140 clients)
+    #          -> Utiliser pour la Regression Logistique baseline (Scenario A)
+    #          -> Utiliser pour toute metrique communiquee comme "mesuree en production"
+    #
+    # LOG OBLIGATOIRE : la traçabilite du dataset utilise est une exigence
+    # reglementaire bancaire (un modele de credit/churn doit pouvoir
+    # justifier a un auditeur EXACTEMENT quelles donnees ont servi a
+    # l'entrainer).
 
     Args:
         duckdb_path: Path to the DuckDB database file.
-        table: Fully qualified table name (e.g. "main_marts.customer_360").
+        table: Fully qualified table name (default: "main_marts.ml_features").
+        use_synthetic: If True, includes the 400 synthetic customers
+            (n=540). If False, real customers only (n=140).
 
     Returns:
-        The full contents of the table as a pandas DataFrame.
+        The table contents as a DataFrame (is_synthetic still present --
+        stripped later by get_X_y, kept here for callers who need to
+        report the split before feature extraction).
     """
-    # Ouvre une connexion DuckDB en lecture seule et charge la table entiere
-    # Opens a read-only DuckDB connection and loads the whole table
     con = duckdb.connect(str(duckdb_path), read_only=True)
     try:
-        return con.execute(f"select * from {table}").df()
+        df = con.execute(f"select * from {table}").df()
     finally:
         con.close()
 
+    if not use_synthetic:
+        df = df.loc[~df["is_synthetic"]].reset_index(drop=True)
 
-def get_X_y(df: pd.DataFrame, target_column: str) -> tuple[pd.DataFrame, pd.Series]:
+    log_event(
+        logger, "INFO", "ML", "LOAD_DATA",
+        "dataset charge",
+        {"table": table, "use_synthetic": use_synthetic, "n_lignes": len(df),
+         "n_churn": int(df["churn_flag"].sum()) if "churn_flag" in df.columns else None},
+    )
+    return df
+
+
+def get_X_y(df: pd.DataFrame, target_column: str = "churn_flag") -> tuple[pd.DataFrame, pd.Series]:
     """
     Split a DataFrame into a feature matrix and a target vector.
+    Separe les features de la variable cible.
+
+    # CONCEPT : Variable cible (target)
+    # churn_flag : 0 = client qui reste, 1 = client qui part. Voir
+    # customer_360.sql (Etape 1) pour la definition exacte a 4 criteres.
 
     Args:
         df: Source DataFrame (one row per customer).

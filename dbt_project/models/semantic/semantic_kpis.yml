@@ -1,0 +1,82 @@
+version: 2
+
+# =====================================================================
+# SEMANTIC LAYER -- KPIs canoniques (Etape 2/3)
+#
+# POURQUOI DES "exposures" ET NON UN NOUVEAU MODELE SQL :
+# dbt reserve la cle `exposures` pour documenter QUI consomme les
+# modeles et COMMENT (dashboard, notebook, ML...). On l'utilise ici de
+# facon volontairement large : chaque exposure documente un KPI canonique
+# du portefeuille, sa formule exacte (dans meta.formule), et OU il est
+# consomme -- pour eviter que 2 pages du dashboard calculent le "taux de
+# churn" avec 2 formules legerement differentes (piege classique : l'une
+# filtre is_synthetic, l'autre non).
+# =====================================================================
+
+exposures:
+  - name: kpi_taux_churn_portefeuille
+    type: dashboard
+    maturity: high
+    url: "dashboard/pages/03_⚠️_Rétention_et_Risque.py"
+    description: >
+      Taux de churn global du portefeuille -- TOUJOURS calcule sur
+      customer_360 sans filtre is_synthetic pour le pilotage produit
+      (540 clients), et avec filtre is_synthetic=False pour toute
+      metrique communiquee comme "mesuree en production".
+    meta:
+      formule: "100.0 * SUM(CASE WHEN churn_flag THEN 1 ELSE 0 END) / COUNT(*)"
+      grain: portefeuille (global ou par segment)
+    owner:
+      name: "Ibrahima TRAORE"
+      email: "analytics@databank.ci"
+    depends_on:
+      - ref('customer_360')
+
+  - name: kpi_nbi_total_portefeuille
+    type: dashboard
+    maturity: high
+    url: "dashboard/pages/07_📋_Recommandations.py"
+    description: >
+      NBI (Net Banking Income) total estime du portefeuille -- utilise
+      pour prioriser les actions de retention par impact business reel,
+      pas seulement par volume de clients.
+    meta:
+      formule: "SUM(nbi_estime_xof)"
+      limite: "Formule simplifiee (voir docs/synthetic_data_rationale.md) -- indicatif, pas un NBI comptable audite"
+    owner:
+      name: "Ibrahima TRAORE"
+      email: "analytics@databank.ci"
+    depends_on:
+      - ref('customer_360')
+
+  - name: kpi_taux_clients_haute_valeur_a_risque
+    type: dashboard
+    maturity: high
+    url: "dashboard/pages/07_📋_Recommandations.py"
+    description: >
+      Part du portefeuille classee HIGH_VALUE_AT_RISK (classe ontologique,
+      voir semantic_definitions.yml) -- KPI d'alerte precoce pour le
+      Directeur Commercial.
+    meta:
+      formule: "100.0 * SUM(CASE WHEN is_high_value_at_risk THEN 1 ELSE 0 END) / COUNT(*)"
+    owner:
+      name: "Ibrahima TRAORE"
+      email: "analytics@databank.ci"
+    depends_on:
+      - ref('customer_360')
+
+  - name: kpi_taux_delinquance
+    type: dashboard
+    maturity: high
+    url: "dashboard/pages/03_⚠️_Rétention_et_Risque.py"
+    description: >
+      Part des clients avec un pret en retard de plus de 15 jours
+      (flag_risque_delinquance, calcule dans int_customer_credit a
+      partir de stg_loans.status corrige -- voir Etape 1).
+    meta:
+      formule: "100.0 * SUM(CASE WHEN flag_risque_delinquance THEN 1 ELSE 0 END) / COUNT(*)"
+    owner:
+      name: "Ibrahima TRAORE"
+      email: "analytics@databank.ci"
+    depends_on:
+      - ref('customer_360')

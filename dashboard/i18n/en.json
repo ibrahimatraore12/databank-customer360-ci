@@ -202,5 +202,58 @@
   "engagement.not_severe": "Not severe",
   "crosssell.offer_personal_loan": "Personal loan",
   "crosssell.offer_bank_card": "Bank card",
-  "crosssell.offer_personalized": "Personalized offer"
+  "crosssell.offer_personalized": "Personalized offer",
+
+  "reco.title": "Executive Recommendations",
+  "reco.subtitle": "Board summary — current situation, 90-day action plan, quantified impact",
+  "reco.intro": "This page translates portfolio signals (140 real customers) into concrete decisions. Every recommendation cites a measured figure, an owner and a deadline -- no generic example.",
+  "reco.note_scope": "All figures on this page cover the 140 real customers only (is_synthetic=False) -- never the 400 synthetic customers, which are not a real portfolio.",
+
+  "reco.section1_title": "1. Current situation",
+  "reco.kpi_churn": "🔴 Churn rate",
+  "reco.kpi_delinquency": "🟠 Delinquency rate",
+  "reco.kpi_nbi": "🔵 Total portfolio NBI",
+  "reco.kpi_hvar": "🔴 VIP customers at risk",
+  "reco.kpi_churn_delta": "vs market reference 8-12% (BCEAO 2023)",
+
+  "reco.section2_title": "2. Five priority recommendations",
+
+  "reco.card1_title": "① Secure VIP customers at risk of leaving",
+  "reco.card1_metric": "{n} Premier/Affluent customer(s) classified HIGH_VALUE_AT_RISK, representing {nbi} of annual NBI exposed.",
+  "reco.card1_action": "Senior advisor contact within 48h, individualized retention plan.",
+  "reco.card1_owner": "Owner: Head of Sales",
+  "reco.card1_delay": "Timeline: 48h per customer, full campaign within 2 weeks",
+
+  "reco.card2_title": "② Resolve complaints with retention impact",
+  "reco.card2_metric_zero": "0 active cases on real data currently (this criterion mostly triggers on the synthetic portfolio in practice -- see docs/synthetic_data_rationale.md). The process must still stay in place to catch future cases.",
+  "reco.card2_metric": "{n} customer(s) with an open complaint AND a departure signal (COMPLAINTS_DRIVEN_CHURN_RISK).",
+  "reco.card2_action": "Priority resolution under a reduced SLA + mandatory D+7 follow-up.",
+  "reco.card2_owner": "Owner: Customer Service",
+  "reco.card2_delay": "Timeline: 48h resolution SLA, D+7 follow-up",
+
+  "reco.card3_title": "③ Activate digital channels for dormant loyal customers",
+  "reco.card3_metric": "{n} customer(s) with salary domiciled but digital score = 0 (DIGITALLY_DORMANT_SALARY) -- a loyal base with low potential service cost.",
+  "reco.card3_action": "Mobile app / internet banking activation campaign, in-branch support if needed.",
+  "reco.card3_owner": "Owner: Digital Advisor / Marketing",
+  "reco.card3_delay": "Timeline: campaign within 30 days",
+  "reco.card3_impact_note": "Impact not quantified in XOF (no per-channel unit cost in the source data) -- directional impact: reduced service cost on an already loyal base.",
+
+  "reco.card4_title": "④ Offer credit to savers without a loan",
+  "reco.card4_metric": "{n} customer(s) with no loan and available balance above their monthly income (CROSS_SELL_PRIME_TARGET).",
+  "reco.card4_action": "Personal loan or premium savings product offer, advisor-led targeting.",
+  "reco.card4_owner": "Owner: Head of Credit",
+  "reco.card4_delay": "Timeline: campaign within 60 days",
+  "reco.card4_impact": "Estimated floor impact: {impact} of additional account-maintenance fees/year (excluding interest margin, left out to stay conservative).",
+
+  "reco.card5_title": "⑤ Convert active customers to salary domiciliation",
+  "reco.card5_metric": "{n} active customer(s) (≥5 transactions/90d) without salary domiciliation (SALARY_UPSELL_OPPORTUNITY).",
+  "reco.card5_action": "Salary domiciliation offer (fee benefits, preferential overdraft).",
+  "reco.card5_owner": "Owner: Head of Sales",
+  "reco.card5_delay": "Timeline: campaign within 45 days",
+  "reco.card5_impact": "Measured impact: customers with salary domiciled have an average NBI {ecart} higher than those without -- potential {impact}/year across the {n} candidates.",
+
+  "reco.section3_title": "3. 90-day roadmap",
+  "reco.roadmap_30": "**Days 0-30**: Contact the {n_hvar} at-risk VIP customers (Reco ①) · Launch digital activation campaign (Reco ③)",
+  "reco.roadmap_60": "**Days 31-60**: Credit cross-sell campaign for the {n_cross} savers without a loan (Reco ④) · Ongoing follow-up of retention-impacting complaints (Reco ②)",
+  "reco.roadmap_90": "**Days 61-90**: Salary domiciliation campaign (Reco ⑤) · Interim review: measure real churn rate change vs the {taux_churn} reference"
 }

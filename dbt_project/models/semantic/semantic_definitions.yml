@@ -1,0 +1,101 @@
+version: 2
+
+# =====================================================================
+# SEMANTIC LAYER -- glossaire metier de gouvernance (Etape 2/3)
+#
+# CONCEPT : Semantic Layer vs SQL classique
+# SQL classique : "SELECT * FROM customers WHERE recency_jours > 60"
+#   -> requete jetable, non reutilisable, interpretation variable d'une
+#      equipe a l'autre (le dashboard, le CRM et l'equipe data peuvent
+#      chacun coder leur propre seuil de "client actif").
+# Semantic Layer : on definit "churn_flag" UNE FOIS dans customer_360.sql,
+#   documentee comme colonne dbt dans models/marts/schema.yml, et tout le
+#   SI (dashboard, MCP, exports) reutilise la MEME colonne. Si la regle
+#   change, elle change partout en meme temps.
+#
+# CONCEPT : Ontologie
+# Une ontologie va plus loin qu'une simple metrique : elle definit des
+# CLASSES INFEREES qui combinent plusieurs regles pour creer un concept
+# metier riche. "HIGH_VALUE_AT_RISK" n'est pas une colonne source -- c'est
+# une INFERENCE : SI (client VIP) ET (signe de depart) ALORS risque eleve.
+# Les 5 classes sont materialisees comme colonnes booleennes (is_*) dans
+# customer_360.sql, directement interrogeables sans recalcul par le
+# dashboard, le CRM ou un client MCP.
+#
+# POURQUOI CE FICHIER EXISTE SEPAREMENT DE marts/schema.yml :
+# dbt-core impose qu'un MODELE (ex: customer_360) ne soit decrit que dans
+# UN SEUL fichier schema.yml du projet (erreur de compilation sinon --
+# "two schema.yml entries for the same resource"). La documentation
+# TECHNIQUE et TESTEE (description + meta par colonne, consommee par
+# `dbt docs generate`) vit donc necessairement dans
+# models/marts/schema.yml, aux cotes du modele qu'elle documente.
+# Ce fichier-ci reste le point d'entree HUMAIN et NARRATIF du Semantic
+# Layer : un lecteur (recruteur, nouvel arrivant, auditeur) qui cherche
+# "c'est quoi HIGH_VALUE_AT_RISK et pourquoi ce seuil" commence ici, avec
+# le RAISONNEMENT complet, pas juste la regle finale.
+#
+# ALTERNATIVE ECARTEE -- dbt Semantic Layer natif (semantic_models/metrics
+# via MetricFlow, disponible depuis dbt 1.6) :
+# Ecarte pour ce projet car il necessite le package dbt-metricflow ET un
+# serveur de requetes (dbt Cloud ou Semantic Layer Gateway) pour etre
+# interrogeable via une API -- une complexite d'infrastructure hors scope
+# pour un projet local en dbt-duckdb. On implemente ici le PRINCIPE du
+# Semantic Layer (definition unique, versionnee, documentee, gouvernee)
+# sans dependance supplementaire.
+#
+# =====================================================================
+# GLOSSAIRE -- 5 classes ontologiques (definitions completes)
+# Regles executables (source de verite) : models/marts/customer_360.sql
+# Documentation dbt testee (description/meta par colonne) : models/marts/schema.yml
+# =====================================================================
+#
+# 1. HIGH_VALUE_AT_RISK
+#    Definition  : client VIP (Premier/Affluent) montrant un signal de depart
+#    Regle       : segment IN ('Premier','Affluent') AND (churn_flag OR nb_reclamations_ouvertes > 0)
+#    Action      : contact conseiller senior sous 48h
+#    Valeur      : ces 2 segments concentrent l'essentiel du NBI du portefeuille
+#                  (chiffre exact mesure dans docs/model_comparison.md)
+#    CRM         : tag "Client Prioritaire Retention"
+#
+# 2. DIGITALLY_DORMANT_SALARY
+#    Definition  : client fidele (salaire domicilie = engagement structurel
+#                  fort) mais totalement absent du digital
+#    Regle       : salaire_domicilie = True AND score_digital = 0
+#    Action      : campagne d'activation mobile app / internet banking sous 30j
+#    Valeur      : reduit le cout de service (canal digital moins cher que
+#                  l'agence) sur une base deja fidelisee -- gain d'efficience,
+#                  pas de risque de perte (contrairement a HIGH_VALUE_AT_RISK)
+#    CRM         : tag "Cible Onboarding Digital"
+#
+# 3. COMPLAINTS_DRIVEN_CHURN_RISK
+#    Definition  : risque de depart dont la CAUSE est une insatisfaction
+#                  identifiee, pas de l'inactivite silencieuse
+#    Regle       : nb_reclamations_ouvertes >= 1 AND (churn_flag OR tendance_3m = 'BAISSE')
+#    Action      : resolution prioritaire de la reclamation + suivi J+7
+#    Valeur      : cause connue et corrigible -- ROI de retention plus eleve
+#                  que le churn silencieux (ou la cause reste inconnue)
+#    CRM         : tag "Reclamation a Impact Retention"
+#
+# 4. CROSS_SELL_PRIME_TARGET
+#    Definition  : client stable avec epargne disponible et sans credit --
+#                  profil ideal pour un premier produit de credit
+#    Regle       : nb_prets = 0 AND solde_moyen_90j_xof > monthly_income_xof AND NOT churn_flag
+#    Action      : proposition pret personnel ou produit d'epargne premium
+#    Valeur      : nouveau produit sur base installee, cout d'acquisition quasi nul
+#    CRM         : tag "Opportunite Credit"
+#
+# 5. SALARY_UPSELL_OPPORTUNITY
+#    Definition  : client actif et engage, mais dont le salaire n'est PAS
+#                  encore domicilie -- relation bancaire incomplete
+#    Regle       : salaire_domicilie = False AND nb_txn_90j >= 5
+#                  (nb_txn_90j >= 5 exclut les comptes dormants/etudiants
+#                  sans revenu stable -- on ne cible que des clients
+#                  visiblement actifs)
+#    Action      : offre de domiciliation salaire (avantages tarifaires,
+#                  decouvert preferentiel)
+#    Valeur      : la domiciliation salaire augmente structurellement le
+#                  NBI (solde moyen plus eleve, cross-sell facilite) et la
+#                  retention (cout de changement de banque plus eleve
+#                  une fois le salaire domicilie)
+#    CRM         : tag "Opportunite Domiciliation"
+# =====================================================================

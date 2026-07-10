@@ -113,3 +113,27 @@ models:
           - relationships:
               to: ref('stg_customers')
               field: customer_id
+
+  - name: stg_synthetic_customers
+    description: 400 clients synthetiques (Etape 0d) -- deja au grain client.
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+
+  - name: stg_mobile_money
+    description: Volume Mobile Money estime -- 140 reels + 400 synthetiques.
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+
+  - name: stg_credit_bureau
+    description: Score bureau de credit estime -- 140 reels + 400 synthetiques.
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
+
+  - name: stg_customer_profitability
+    description: NBI estime -- 140 reels + 400 synthetiques.
+    columns:
+      - name: customer_id
+        tests: [not_null, unique]
