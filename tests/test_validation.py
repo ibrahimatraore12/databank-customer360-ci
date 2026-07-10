@@ -58,12 +58,13 @@ def test_valider_bronze_bout_en_bout():
 
 
 def test_valider_customer_360_ok():
-    valider_customer_360(140)  # ne doit pas lever
+    # 540 = 140 reels + 400 synthetiques calibres (Etape 0d/2) -- pas 140
+    valider_customer_360(540)  # ne doit pas lever
 
 
 def test_valider_customer_360_ecart_bloquant():
     with pytest.raises(ValueError):
-        valider_customer_360(139)
+        valider_customer_360(539)
 
 
 def test_valider_dbt_run_echec():

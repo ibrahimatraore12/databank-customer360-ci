@@ -11,10 +11,17 @@ from xgboost import XGBClassifier
 from config import FEATURES_SNAPSHOT_PATH
 from ml.drift import rapport_drift
 
-# max_depth faible + regularisation : dataset petit (140 obs, 5 positifs),
-# on privilegie la generalisation a la complexite du modele.
-# Low max_depth + regularization: small dataset (140 obs, 5 positives),
-# we favor generalization over model complexity.
+# max_depth faible + regularisation : le pipeline de production entraine sur
+# customer_360 complet (540 obs, dont 400 synthetiques -- voir Etape 0/2 et
+# ml/data.py::load_data), mais une partie du signal y est injectee par
+# construction (voir docs/model_comparison.md) -- on reste prudent sur la
+# complexite du modele plutot que de sur-ajuster ce signal partiellement
+# artificiel.
+# Low max_depth + regularization: the production pipeline trains on the
+# full customer_360 (540 obs, 400 of them synthetic -- see Step 0/2 and
+# ml/data.py::load_data), but part of that signal is injected by
+# construction (see docs/model_comparison.md) -- we stay conservative on
+# model complexity rather than overfitting a partially artificial signal.
 PARAMS_XGB = dict(
     n_estimators=150,
     max_depth=2,

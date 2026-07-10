@@ -12,7 +12,7 @@ Blocking errors are plain ValueError: no dedicated exception class,
 the message is enough to tell the cases apart.
 """
 
-from config import NB_CUSTOMERS_ATTENDU, NB_TXN_ATTENDU, TABLES_ATTENDUES
+from config import NB_CUSTOMERS_360_ATTENDU, NB_CUSTOMERS_ATTENDU, NB_TXN_ATTENDU, TABLES_ATTENDUES
 from src.logger import log_event, setup_logger
 
 logger = setup_logger("validation", "pipeline")
@@ -58,11 +58,17 @@ def valider_cles_critiques(tables):
 
 
 def valider_customer_360(nb_lignes):
-    # Le mart customer_360 doit toujours contenir exactement 140 clients
-    # The customer_360 mart must always contain exactly 140 customers
-    if nb_lignes != NB_CUSTOMERS_ATTENDU:
+    # Le mart customer_360 doit toujours contenir exactement 540 clients
+    # (140 reels + 400 synthetiques calibres, Etape 0d/2) -- pas 140 : ce
+    # chiffre a change avec l'enrichissement V2, contrairement au compte
+    # Bronze (valider_volumetrie ci-dessous), qui lui reste bien a 140
+    # puisque le fichier source xlsx n'a pas change.
+    # The customer_360 mart must always contain exactly 540 customers
+    # (140 real + 400 calibrated synthetic) -- not 140, which is the
+    # unchanged Bronze-layer count checked by valider_volumetrie below.
+    if nb_lignes != NB_CUSTOMERS_360_ATTENDU:
         raise ValueError(
-            f"customer_360 : {nb_lignes} lignes (attendu {NB_CUSTOMERS_ATTENDU})"
+            f"customer_360 : {nb_lignes} lignes (attendu {NB_CUSTOMERS_360_ATTENDU})"
         )
 
 

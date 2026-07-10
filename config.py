@@ -51,8 +51,10 @@ TABLES_ATTENDUES = [
     "Offers",
 ]
 
-NB_CUSTOMERS_ATTENDU = 140
+NB_CUSTOMERS_ATTENDU = 140  # Bronze : clients reels uniquement (starter_dataset.xlsx)
 NB_TXN_ATTENDU = 4419
+# Gold : customer_360 = clients reels + 400 synthetiques calibres (Etape 0d/2)
+NB_CUSTOMERS_360_ATTENDU = 540
 
 # ------------------------------------------------------------------
 # Seuils KPIs (justifies par EDA -- voir docs/data_dictionary.md)

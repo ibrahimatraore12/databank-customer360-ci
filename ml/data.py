@@ -50,6 +50,7 @@ COLONNES_EXCLUES = {
 COLONNES_CATEGORIELLES = [
     "gender", "segment", "occupation", "kyc_level", "risk_band",
     "marital_status", "preferred_channel", "branch_type", "tendance_3m",
+    "mobile_money_provider",
 ]
 
 # Memorise les colonnes one-hot apprises lors du dernier preprocess_data(fit=True),
